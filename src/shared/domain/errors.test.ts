@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_STATUS } from "./errors";
+import { ERROR_MESSAGES, ERROR_STATUS } from "./errors";
 
 describe("ERROR_STATUS", () => {
   it("문서(docs/04-api-contract.md)의 오류 코드마다 HTTP 상태를 정의한다", () => {
@@ -22,5 +22,31 @@ describe("ERROR_STATUS", () => {
     expect(ERROR_STATUS.INTERNAL_ERROR).toBe(500);
     expect(ERROR_STATUS.NOT_IMPLEMENTED).toBe(501);
     expect(ERROR_STATUS.PAYMENT_UNKNOWN).toBe(503);
+  });
+});
+
+describe("ERROR_MESSAGES (G1 공통 기본 문구)", () => {
+  it("ERROR_STATUS의 모든 ErrorCode에 빈 문자열이 아닌 기본 문구가 있다", () => {
+    for (const code of Object.keys(ERROR_STATUS)) {
+      const message = ERROR_MESSAGES[code as keyof typeof ERROR_MESSAGES];
+      expect(message, `${code}의 기본 문구가 없습니다`).toBeTypeOf("string");
+      expect(message.trim().length, `${code}의 기본 문구가 비어 있습니다`).toBeGreaterThan(0);
+    }
+  });
+
+  it("ERROR_MESSAGES에 ERROR_STATUS에 없는 코드가 섞여 있지 않다", () => {
+    const statusKeys = new Set(Object.keys(ERROR_STATUS));
+    for (const code of Object.keys(ERROR_MESSAGES)) {
+      expect(statusKeys.has(code), `${code}는 ERROR_STATUS에 없는 코드입니다`).toBe(true);
+    }
+  });
+
+  it("결제 확인 중 문구는 재결제를 막고 대기를 안내한다", () => {
+    expect(ERROR_MESSAGES.PAYMENT_IN_PROGRESS).toContain("다시 결제하지 말");
+    expect(ERROR_MESSAGES.PAYMENT_UNKNOWN).toContain("다시 결제하지 말");
+  });
+
+  it("조회 기간 만료 문구는 매장 문의를 안내한다", () => {
+    expect(ERROR_MESSAGES.TOKEN_EXPIRED).toContain("매장");
   });
 });
