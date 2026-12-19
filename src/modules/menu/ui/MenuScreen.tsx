@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import tokens from "@/shared/ui/customerTokens.module.css";
 import { BottomActionBar, PageHeader, QuantityControl, StatePanel } from "@/shared/ui";
 import {
   calculateMenuTotal,
   getDefaultOptionSelections,
-  getMenuUnitPrice,
+  isMenuSelectionValid,
   MAX_MENU_QUANTITY,
 } from "../domain/menu";
 import type { MenuItem, MenuLoadState, MenuOptionGroup, SelectedOptions } from "../domain/menu";
@@ -18,7 +19,9 @@ export interface MenuScreenProps {
   dataSource?: "fixture" | "api";
   status?: MenuLoadState;
   onRetry?: () => void;
-  onCartClick?: () => void;
+  onAdd?: (menu: MenuItem, selections: SelectedOptions, quantity: number) => boolean;
+  cartBar?: ReactNode;
+  cartReady?: boolean;
 }
 
 const formatPrice = (price: number) => `${new Intl.NumberFormat("ko-KR").format(price)}원`;
@@ -68,7 +71,7 @@ function MenuStatePanel({
   );
 }
 
-function ProductImage({ menu }: { menu: MenuItem }) {
+export function ProductImage({ menu }: { menu: MenuItem }) {
   const [failed, setFailed] = useState(false);
   const src = menu.imageUrl?.trim();
 
@@ -142,7 +145,9 @@ export function MenuScreen({
   dataSource,
   status = "success",
   onRetry,
-  onCartClick,
+  onAdd,
+  cartBar,
+  cartReady = false,
 }: MenuScreenProps) {
   const [selectedMenuId, setSelectedMenuId] = useState<string | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<SelectedOptions>({});
@@ -281,18 +286,32 @@ export function MenuScreen({
         ) : null}
       </div>
 
-      <BottomActionBar
-        label="장바구니 담기"
-        itemCount={0}
-        disabled={!onCartClick || !selectedMenu}
-        amountLabel={
-          onCartClick && selectedMenu
-            ? formatPrice(getMenuUnitPrice(selectedMenu, selectedOptions) * quantity)
-            : undefined
-        }
-        onClick={onCartClick ?? (() => undefined)}
-        ariaLabel="장바구니로 이동"
-      />
+      {selectedMenu ? (
+        <BottomActionBar
+          label="장바구니 담기"
+          itemCount={quantity}
+          disabled={
+            !cartReady ||
+            !onAdd ||
+            selectedMenu.soldOut ||
+            status !== "success" ||
+            !isMenuSelectionValid(selectedMenu, selectedOptions)
+          }
+          amountLabel={formatPrice(selectedTotal)}
+          onClick={() => {
+            if (
+              status === "success" &&
+              !selectedMenu.soldOut &&
+              isMenuSelectionValid(selectedMenu, selectedOptions) &&
+              onAdd?.(selectedMenu, selectedOptions, quantity)
+            )
+              setSelectedMenuId(null);
+          }}
+          ariaLabel="장바구니 담기"
+        />
+      ) : (
+        cartBar
+      )}
     </main>
   );
 }

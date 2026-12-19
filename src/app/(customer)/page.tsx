@@ -1,11 +1,5 @@
-import { MenuScreen } from "@/modules/menu";
-import { getDevelopmentMenu } from "@/modules/menu/server";
+import { CartMenuScreen } from "@/modules/cart";
 
-export default async function CustomerMenuPage() {
-  const menus = await getDevelopmentMenu();
-  if (!menus) {
-    return <MenuScreen menus={[]} status="error" />;
-  }
-
-  return <MenuScreen menus={menus} dataSource="fixture" />;
+export default function CustomerMenuPage() {
+  return <CartMenuScreen />;
 }

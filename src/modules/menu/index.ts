@@ -3,6 +3,7 @@ export {
   getDefaultOptionSelections,
   getMenuUnitPrice,
   MAX_MENU_QUANTITY,
+  isMenuSelectionValid,
 } from "./domain/menu";
 export type {
   MenuItem,
@@ -13,4 +14,5 @@ export type {
   SelectedOptions,
 } from "./domain/menu";
 export { MenuScreen } from "./ui/MenuScreen";
+export { ProductImage } from "./ui/MenuScreen";
 export type { MenuScreenProps } from "./ui/MenuScreen";

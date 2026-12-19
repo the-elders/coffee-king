@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CustomerMenuPage from "./page";
+import CustomerLayout from "./layout";
+
+const mockPush = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 describe("P0-01 고객 메뉴 데이터", () => {
   afterEach(() => {
@@ -9,7 +16,7 @@ describe("P0-01 고객 메뉴 데이터", () => {
 
   it("개발 환경에서는 메뉴 fixture를 표시한다", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    const markup = renderToStaticMarkup(await CustomerMenuPage());
+    const markup = renderToStaticMarkup(await CustomerLayout({ children: CustomerMenuPage() }));
 
     expect(markup).toContain('data-source="fixture"');
     expect(markup).toContain("아메리카노 (ICE)");
@@ -17,7 +24,7 @@ describe("P0-01 고객 메뉴 데이터", () => {
 
   it("운영 환경에서는 API 연결 전까지 fixture 없이 오류와 재시도를 표시한다", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    const markup = renderToStaticMarkup(await CustomerMenuPage());
+    const markup = renderToStaticMarkup(await CustomerLayout({ children: CustomerMenuPage() }));
 
     expect(markup).not.toContain('data-source="fixture"');
     expect(markup).not.toContain("아메리카노");
