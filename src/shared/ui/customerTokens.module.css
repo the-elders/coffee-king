@@ -1,0 +1,17 @@
+.tokens {
+  --ck-primary: #9e123d;
+  --ck-primary-strong: #7f0d2f;
+  --ck-primary-soft: #fbeff3;
+  --ck-background: #f7f6f7;
+  --ck-surface: #ffffff;
+  --ck-text: #171517;
+  --ck-muted: #6f6a70;
+  --ck-border: #e5e1e4;
+  --ck-disabled-background: #f0eef0;
+  --ck-disabled-text: #a29da2;
+  --ck-error: #b42318;
+  --ck-success: #16794a;
+  box-sizing: border-box;
+  color: var(--ck-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+}

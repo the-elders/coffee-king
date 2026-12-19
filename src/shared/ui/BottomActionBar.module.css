@@ -1,0 +1,73 @@
+.bar {
+  position: fixed;
+  z-index: 10;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ck-border);
+  background: color-mix(in srgb, var(--ck-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.inner {
+  width: min(100%, 480px);
+  margin: 0 auto;
+}
+
+.button {
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  place-items: center;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--ck-primary);
+  color: var(--ck-surface);
+  font: inherit;
+  line-height: 1.25;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease;
+}
+
+.button:not(:disabled) {
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--ck-primary-strong);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ck-primary-strong);
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.amount {
+  color: #ffd9e4;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

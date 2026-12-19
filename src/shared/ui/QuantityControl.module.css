@@ -1,0 +1,50 @@
+.control {
+  display: inline-grid;
+  min-height: 44px;
+  grid-template-columns: 44px minmax(32px, auto) 44px;
+  align-items: center;
+  border: 1px solid var(--ck-border);
+  border-radius: 22px;
+  background: var(--ck-surface);
+}
+
+.button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ck-text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.button:not(:disabled) {
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--ck-primary-soft);
+  color: var(--ck-primary-strong);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: -2px;
+}
+
+.button:disabled {
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.value {
+  min-width: 32px;
+  color: var(--ck-text);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
