@@ -1,0 +1,30 @@
+.page {
+  width: min(100%, 512px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 16px calc(132px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+.note {
+  margin: 16px 4px;
+  color: var(--ck-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+.linkButton {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--ck-primary);
+  color: var(--ck-surface);
+  font-weight: 700;
+  text-decoration: none;
+}
+.page a:focus-visible {
+  outline: 2px solid var(--ck-primary-strong);
+  outline-offset: 3px;
+}
