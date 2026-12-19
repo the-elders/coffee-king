@@ -1,0 +1,311 @@
+.page {
+  min-height: 100dvh;
+  padding: 0 16px 112px;
+  background: var(--ck-background);
+}
+
+.content {
+  width: min(100%, 480px);
+  margin: 0 auto;
+}
+
+.introduction {
+  padding: 20px 4px 16px;
+}
+
+.introduction h2,
+.selectionHeader h2 {
+  margin: 4px 0 0;
+  color: var(--ck-text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.introduction p:last-child,
+.selectionDescription {
+  margin: 8px 0 0;
+  color: var(--ck-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ck-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.menuList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 16px;
+  min-height: 168px;
+  padding: 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.menuCardSelected {
+  border-color: var(--ck-primary);
+  box-shadow: 0 0 0 2px var(--ck-primary-soft);
+}
+
+.menuCardSoldOut {
+  background: #f2f0f1;
+}
+
+.menuCopy {
+  min-width: 0;
+}
+
+.menuHeading {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.menuHeading h3 {
+  margin: 0;
+  color: var(--ck-text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.menuCopy p {
+  min-height: 42px;
+  margin: 8px 0 4px;
+  color: var(--ck-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.menuCopy strong {
+  display: block;
+  color: var(--ck-text);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.soldOutBadge {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--ck-disabled-background);
+  color: var(--ck-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.selectButton {
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--ck-primary);
+  border-radius: 10px;
+  background: var(--ck-surface);
+  color: var(--ck-primary-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.selectButton:not(:disabled) {
+  cursor: pointer;
+}
+
+.selectButton:hover:not(:disabled),
+.selectButton[aria-pressed="true"] {
+  background: var(--ck-primary-soft);
+}
+
+.selectButton:focus-visible,
+.optionButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 2px;
+}
+
+.selectButton:disabled {
+  border-color: var(--ck-border);
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.productImage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  align-self: center;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--ck-background);
+  color: var(--ck-muted);
+}
+
+.productImage img {
+  object-fit: cover;
+}
+
+.selectionPanel {
+  margin-top: 16px;
+  padding: 20px 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+}
+
+.selectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.closeButton {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ck-background);
+  color: var(--ck-text);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.closeButton:hover {
+  background: var(--ck-primary-soft);
+}
+
+.optionGroups {
+  display: grid;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.optionGroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.optionGroup legend {
+  padding: 0;
+  color: var(--ck-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.optionList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.optionButton {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 10px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+.optionButton span:last-child {
+  color: var(--ck-muted);
+  font-size: 12px;
+}
+
+.optionButton:not(:disabled) {
+  cursor: pointer;
+}
+
+.optionButton:hover,
+.optionSelected {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary-soft);
+  color: var(--ck-primary-strong);
+}
+
+.optionSelected span:last-child {
+  color: var(--ck-primary-strong);
+}
+
+.quantityRow,
+.selectionTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quantityRow {
+  margin-top: 24px;
+  color: var(--ck-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.selectionTotal {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ck-border);
+  color: var(--ck-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.selectionTotal strong {
+  color: var(--ck-primary-strong);
+  font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuCard {
+    transition: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .page {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .menuCard {
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 10px;
+    padding: 12px;
+  }
+}
