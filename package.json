@@ -1,0 +1,53 @@
+{
+  "name": "coffee-king",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": "^24.0.0",
+    "pnpm": "^12.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "depcruise": "depcruise src --config .dependency-cruiser.cjs",
+    "unit": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm depcruise && pnpm unit && node .github/scripts/check-test-markers.mjs && node .github/scripts/check-comment-traces.mjs",
+    "test:db": "supabase test db",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "playwright test --pass-with-no-tests",
+    "db:start": "supabase start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > src/shared/server/supabase/database.types.ts",
+    "format": "prettier --write .",
+    "prepare": "node -e \"if(require('fs').existsSync('.git'))require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'inherit'})\""
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "supabase": "3.7.0",
+    "typescript": "6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "5.1.2"
+  }
+}

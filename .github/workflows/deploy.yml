@@ -1,0 +1,102 @@
+# main 배포. ci.yml이 ci-gate 통과 뒤에만 부른다(vars.DEPLOY_ENABLED == 'true').
+# 순서: DB 마이그레이션 → Vercel 원격 빌드·배포 → 운영 주소 확인. 설정은 docs/09-demo-runbook.md.
+# 앱 비밀값은 Vercel Production 환경 변수에만 있다. 여기의 비밀값 3개는 쓰는 단계에만 넣는다.
+name: deploy
+
+on:
+  workflow_call:
+    secrets:
+      VERCEL_TOKEN:
+        required: true
+      SUPABASE_ACCESS_TOKEN:
+        required: true
+      SUPABASE_DB_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+# 한 번에 하나만. 진행 중인 배포(특히 db push)는 취소하지 않는다.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  VERCEL_CLI_VERSION: 69.1.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 이 커밋이 아직 main의 최신인지 확인
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" = "$GITHUB_SHA" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main이 $latest로 앞서 있어 배포를 건너뜁니다." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.head.outputs.fresh == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.head.outputs.fresh == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.head.outputs.fresh == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.head.outputs.fresh == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Supabase 프로젝트 연결
+        if: steps.head.outputs.fresh == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      # --remote가 없으면 로컬 DB가 대상이다. seed는 넣지 않는다.
+      - name: 적용할 마이그레이션 확인 후 적용
+        if: steps.head.outputs.fresh == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          pnpm exec supabase db push --remote --dry-run
+          pnpm exec supabase db push --remote --yes
+
+      - name: Vercel 배포
+        if: steps.head.outputs.fresh == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          # node_modules와 supabase/.temp(연결 정보)를 업로드 대상에서 뺀다.
+          git clean -xdfq
+          npm install --global "vercel@$VERCEL_CLI_VERSION"
+          output=$(vercel deploy --prod --yes --token="$VERCEL_TOKEN" --env APP_COMMIT_SHA="$GITHUB_SHA")
+          url=$(printf '%s' "$output" | grep -oE 'https://[A-Za-z0-9.-]+\.vercel\.app' | head -n 1)
+          # 배포는 이미 끝났으므로 ID를 못 읽어도 실패시키지 않는다. 확인은 다음 단계가 한다.
+          id=""
+          if [ -n "$url" ]; then
+            id=$(vercel inspect "$url" --token="$VERCEL_TOKEN" 2>&1 | grep -oE 'dpl_[A-Za-z0-9]+' | head -n 1 || true)
+          fi
+          {
+            echo "- commit: $GITHUB_SHA"
+            echo "- deployment: ${id:-확인 못 함} (${url:-주소 확인 못 함})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 운영 주소 확인
+        if: steps.head.outputs.fresh == 'true'
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
+        # git clean 뒤라 의존성이 없어도 되는 node 스크립트다.
+        run: node .github/scripts/deploy-smoke.mjs

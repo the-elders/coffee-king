@@ -1,0 +1,81 @@
+# 경로 → 라벨. workflows/pr-labels.yml이 main의 것을 읽는다. 라벨 목록은 CONTRIBUTING.md 「PR 라벨」.
+프론트엔드:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/app/(customer)/**"
+          - "src/app/admin/**/*.{tsx,css}"
+          - "src/app/*.{tsx,css}"
+          - "src/modules/*/ui/**"
+          - "src/shared/ui/**"
+백엔드:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/app/api/**"
+          - "src/modules/*/{server,domain}/**"
+          - "src/modules/*/server.ts"
+          - "src/shared/{server,domain}/**"
+          - "src/proxy.ts"
+데이터베이스:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "supabase/**"
+# CONTRIBUTING.md 「민감 경로」와 같이 고친다.
+보안:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/modules/payment/**"
+          - "src/app/api/payments/**"
+          - "src/app/api/orders/*/cancel/**"
+          - "src/app/api/admin/**"
+          - "supabase/**"
+          - "src/modules/auth/**"
+          - "src/proxy.ts"
+          - "src/shared/server/env.ts"
+          - "docs/05-security.md"
+          - ".gitleaks.toml"
+          - ".github/scripts/ai-trace-patterns.mjs"
+인프라:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".claude/**"
+          - "AGENTS.md"
+          - "CLAUDE.md"
+          - "GEMINI.md"
+          - ".dependency-cruiser.cjs"
+          - ".githooks/**"
+          - "package.json"
+          - "pnpm-lock.yaml"
+          - "pnpm-workspace.yaml"
+          - "tsconfig*.json"
+          - "eslint.config.mjs"
+          - ".prettier*"
+          - "vitest*.config.ts"
+          - "playwright.config.ts"
+          - "next.config.ts"
+          - ".gitattributes"
+          - ".gitignore"
+          - ".editorconfig"
+          - ".nvmrc"
+  - changed-files:
+      - all-globs-to-any-file:
+          - ".github/**"
+          - "!.github/workflows/deploy.yml"
+          - "!.github/scripts/deploy-smoke.mjs"
+배포:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/deploy.yml"
+          - ".github/scripts/deploy-smoke.mjs"
+          - "vercel.json"
+          - "docs/09-demo-runbook.md"
+문서:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "**/*.md"
+테스트:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+          - "**/*.test.ts"
+          - "supabase/tests/**"

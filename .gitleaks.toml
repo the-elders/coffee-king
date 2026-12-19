@@ -1,0 +1,23 @@
+title = "coffee-king"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "toss-secret-key"
+description = "토스페이먼츠 시크릿 키(테스트·라이브)"
+regex = '''\b(?:test|live)_(?:sk|gsk)_[A-Za-z0-9]{16,}'''
+keywords = ["test_sk_", "test_gsk_", "live_sk_", "live_gsk_"]
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "supabase-service-role-jwt"
+description = "Supabase service_role JWT"
+# payload에 "role":"service_role"이 base64url로 들어간 JWT (시작 위치 3가지)
+regex = '''\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*(?:InJvbGUiOiJzZXJ2aWNlX3JvbGUi|icm9sZSI6InNlcnZpY2Vfcm9sZS|yb2xlIjoic2VydmljZV9yb2xl)[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+'''
+keywords = ["eyj"]

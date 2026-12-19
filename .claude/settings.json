@@ -1,0 +1,26 @@
+{
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "includeCoAuthoredBy": false,
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh issue:*)",
+      "Bash(gh repo create:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(git commit --no-verify:*)",
+      "PowerShell(git commit -n:*)",
+      "PowerShell(gh pr create:*)",
+      "PowerShell(gh pr merge:*)",
+      "PowerShell(gh pr comment:*)",
+      "PowerShell(gh pr review:*)",
+      "PowerShell(gh issue:*)",
+      "PowerShell(gh repo create:*)"
+    ]
+  }
+}
