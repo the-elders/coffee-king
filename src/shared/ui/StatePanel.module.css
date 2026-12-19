@@ -1,0 +1,105 @@
+.panel {
+  display: grid;
+  justify-items: center;
+  min-height: 220px;
+  padding: 24px 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--ck-border);
+  border-radius: 50%;
+  color: var(--ck-muted);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.panel[data-variant="loading"] .icon {
+  border-color: var(--ck-primary-soft) var(--ck-primary) var(--ck-primary) var(--ck-primary-soft);
+  animation: state-panel-spin 900ms linear infinite;
+}
+
+.panel[data-variant="error"] .icon {
+  border-color: color-mix(in srgb, var(--ck-error) 30%, white);
+  color: var(--ck-error);
+}
+
+.title {
+  margin: 16px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.description {
+  max-width: 34rem;
+  margin: 8px 0 0;
+  color: var(--ck-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.action {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.action :global(button),
+.action :global(a) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--ck-primary);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-primary-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.action :global(button:not(:disabled)),
+.action :global(a) {
+  cursor: pointer;
+}
+
+.action :global(button:hover:not(:disabled)),
+.action :global(a:hover) {
+  background: var(--ck-primary-soft);
+}
+
+.action :global(button:focus-visible),
+.action :global(a:focus-visible) {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 2px;
+}
+
+.action :global(button:disabled) {
+  border-color: var(--ck-border);
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+@keyframes state-panel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-variant="loading"] .icon {
+    animation: none;
+  }
+}
