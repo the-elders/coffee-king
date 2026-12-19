@@ -4,11 +4,20 @@ import { describe, expect, it } from "vitest";
 import { calculateMenuTotal, getDefaultOptionSelections } from "../domain/menu";
 import { menuFixture } from "../domain/menuFixture";
 import { MenuScreen } from "./MenuScreen";
+import { BottomActionBar } from "@/shared/ui";
 
 describe("menu screen", () => {
   it("fixture 메뉴와 품절 상태를 표시한다", () => {
     const markup = renderToStaticMarkup(
-      createElement(MenuScreen, { menus: menuFixture, dataSource: "fixture" }),
+      createElement(MenuScreen, {
+        menus: menuFixture,
+        dataSource: "fixture",
+        cartBar: createElement(BottomActionBar, {
+          label: "장바구니 보기",
+          itemCount: 1,
+          onClick: () => undefined,
+        }),
+      }),
     );
 
     expect(markup).toContain('data-source="fixture"');
@@ -21,7 +30,7 @@ describe("menu screen", () => {
     expect(markup).toContain("말차라떼");
     expect(markup).toContain('aria-label="말차라떼 상품 이미지 없음"');
     expect(markup).toContain("품절");
-    expect(markup).toContain("장바구니 담기");
+    expect(markup).toContain("장바구니 보기");
   });
 
   it("메뉴의 이미지 URL을 사용하고 주소가 없으면 대체 이미지를 표시한다", () => {

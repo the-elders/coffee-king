@@ -29,6 +29,19 @@ export type SelectedOptions = Readonly<Record<string, readonly string[]>>;
 
 export const MAX_MENU_QUANTITY = 20;
 
+export function isMenuSelectionValid(menu: MenuItem, selections: SelectedOptions): boolean {
+  if (Object.keys(selections).some((id) => !menu.optionGroups.some((group) => group.id === id)))
+    return false;
+  return menu.optionGroups.every((group) => {
+    const ids = selections[group.id] ?? [];
+    return (
+      (group.selection !== "single" || ids.length === 1) &&
+      new Set(ids).size === ids.length &&
+      ids.every((id) => group.options.some((option) => option.id === id))
+    );
+  });
+}
+
 export function getDefaultOptionSelections(menu: MenuItem): SelectedOptions {
   return Object.fromEntries(
     menu.optionGroups.map((group) => [
