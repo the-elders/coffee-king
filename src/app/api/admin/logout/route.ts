@@ -1,5 +1,25 @@
-// TODO(P0-13): 관리자 로그아웃 구현 전 스텁(docs/04-api-contract.md)
-import { errorResponse } from "@/shared/server/http/respond";
+import {
+  applySetCookies,
+  createAdminAuthDeps,
+  logoutAdmin,
+  logoutRequestSchema,
+} from "@/modules/admin-orders/server";
+import { errorResponse, successResponse } from "@/shared/server/http/respond";
 import { withMutationGuard } from "@/shared/server/http/withMutationGuard";
 
-export const POST = withMutationGuard(() => errorResponse("NOT_IMPLEMENTED", "P0-13"));
+async function handler(request: Request): Promise<Response> {
+  const body: unknown = await request.json().catch(() => undefined);
+  const parsed = logoutRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorResponse("VALIDATION_FAILED");
+  }
+
+  const result = await logoutAdmin(request.headers.get("cookie") ?? "", createAdminAuthDeps());
+  if (!result.ok) {
+    return errorResponse(result.error.code, result.error.message);
+  }
+
+  return applySetCookies(successResponse({}), result.data.setCookies);
+}
+
+export const POST = withMutationGuard(handler);
