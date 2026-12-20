@@ -21,6 +21,8 @@
 .logout,
 .action,
 .recheck,
+.cancelButton,
+.confirmCancel,
 .wait select {
   min-height: 44px;
   border: 1px solid var(--ck-border);
@@ -135,6 +137,11 @@
   padding: 0 12px;
 }
 
+.cardActions {
+  display: grid;
+  gap: 8px;
+}
+
 .action {
   border-color: var(--ck-primary);
   background: var(--ck-primary);
@@ -142,15 +149,82 @@
   font-weight: 700;
 }
 
-.recheck {
+.recheck,
+.cancelButton {
   border-color: var(--ck-error);
   background: var(--ck-surface);
   color: var(--ck-error);
   font-weight: 700;
 }
 
+.cancelButton {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmCancel {
+  padding: 0 16px;
+  border-color: var(--ck-error);
+  background: var(--ck-error);
+  color: #fff;
+  font-weight: 700;
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.dialog p {
+  margin: 0 0 14px;
+  color: var(--ck-muted);
+  font-size: 14px;
+}
+
+.reasonGroup {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+}
+
+.reasonGroup legend {
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reasonOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .action:disabled,
 .recheck:disabled,
+.cancelButton:disabled,
+.confirmCancel:disabled,
 .logout:disabled {
   border-color: var(--ck-border);
   background: var(--ck-disabled-background);
@@ -161,6 +235,8 @@
 .logout:focus-visible,
 .action:focus-visible,
 .recheck:focus-visible,
+.cancelButton:focus-visible,
+.confirmCancel:focus-visible,
 .wait select:focus-visible {
   outline: 2px solid var(--ck-primary);
   outline-offset: 2px;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { getErrorMessage, type ErrorCode } from "@/shared/domain/errors";
 import { StatePanel, SyncBanner } from "@/shared/ui";
@@ -12,12 +12,18 @@ import {
   formatElapsed,
   ordersIn,
   sortConfirmingOrders,
+  type AdminCancelOrderRequest,
   type AdvanceOrderRequest,
   type AdvanceTarget,
   type BoardOrder,
   type ConfirmingOrder,
 } from "../domain/board";
-import { formatKrw } from "../domain/history";
+import {
+  CANCEL_REASONS,
+  CANCEL_REASON_LABELS,
+  formatKrw,
+  type CancelReason,
+} from "../domain/history";
 import type { BoardState } from "./boardStore";
 import styles from "./AdminBoard.module.css";
 
@@ -29,6 +35,7 @@ export interface AdminBoardViewProps {
   onRetry: () => void;
   onAdvance: (orderId: string, request: AdvanceOrderRequest) => void;
   onRecheck?: (orderId: string) => void;
+  onCancel?: (orderId: string, request: AdminCancelOrderRequest) => void;
   onLogout: () => void;
   soundEnabled: boolean;
   soundError: boolean;
@@ -49,9 +56,18 @@ interface OrderCardProps {
   pending: boolean;
   onAdvance: AdminBoardViewProps["onAdvance"];
   onRecheck?: (orderId: string) => void;
+  onRequestCancel?: (order: BoardOrder) => void;
 }
 
-function OrderCard({ order, now, next, pending, onAdvance, onRecheck }: OrderCardProps) {
+function OrderCard({
+  order,
+  now,
+  next,
+  pending,
+  onAdvance,
+  onRecheck,
+  onRequestCancel,
+}: OrderCardProps) {
   const [minutes, setMinutes] = useState<number>(WAIT_MINUTE_CHOICES[0]);
   const number = formatDisplayNo(order.displayNo);
 
@@ -100,15 +116,28 @@ function OrderCard({ order, now, next, pending, onAdvance, onRecheck }: OrderCar
         </label>
       ) : null}
       {next ? (
-        <button
-          type="button"
-          className={styles.action}
-          disabled={pending}
-          aria-label={`${number} ${next.label}`}
-          onClick={() => advance(next.to)}
-        >
-          {pending ? "처리 중…" : next.label}
-        </button>
+        <div className={styles.cardActions}>
+          <button
+            type="button"
+            className={styles.action}
+            disabled={pending}
+            aria-label={`${number} ${next.label}`}
+            onClick={() => advance(next.to)}
+          >
+            {pending ? "처리 중…" : next.label}
+          </button>
+          {onRequestCancel ? (
+            <button
+              type="button"
+              className={styles.cancelButton}
+              disabled={pending}
+              aria-label={`거절·취소 ${number}`}
+              onClick={() => onRequestCancel(order)}
+            >
+              거절·취소
+            </button>
+          ) : null}
+        </div>
       ) : order.orderStatus === "CANCELLING" && onRecheck ? (
         <button
           type="button"
@@ -172,6 +201,7 @@ export function AdminBoardView({
   onRetry,
   onAdvance,
   onRecheck,
+  onCancel,
   onLogout,
   soundEnabled,
   soundError,
@@ -180,11 +210,32 @@ export function AdminBoardView({
   onEnableSound,
   onRetryWakeLock,
 }: AdminBoardViewProps) {
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+  const [cancelTarget, setCancelTarget] = useState<BoardOrder | null>(null);
+  const [cancelReason, setCancelReason] = useState<CancelReason>(CANCEL_REASONS[0]);
   const { orders, confirmingOrders, loadError, actionError, pending, retrying, lastUpdatedAt } =
     state;
   const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
   const confirming = sortConfirmingOrders(confirmingOrders);
   const waitingCount = orders ? ordersIn(orders, "WAITING").length : null;
+
+  function openCancelDialog(order: BoardOrder) {
+    setCancelTarget(order);
+    setCancelReason(CANCEL_REASONS[0]);
+    cancelDialog.current?.showModal();
+  }
+
+  function closeCancelDialog() {
+    cancelDialog.current?.close();
+    setCancelTarget(null);
+  }
+
+  function confirmCancel() {
+    if (!cancelTarget || !onCancel) return;
+    const targetId = cancelTarget.orderId;
+    closeCancelDialog();
+    onCancel(targetId, { reason: cancelReason });
+  }
 
   return (
     <main className={`${tokens.tokens} ${styles.page}`}>
@@ -310,6 +361,7 @@ export function AdminBoardView({
                               next={column.next}
                               pending={pending.has(order.orderId)}
                               onAdvance={onAdvance}
+                              onRequestCancel={onCancel ? openCancelDialog : undefined}
                             />
                           ))}
                         </ul>
@@ -341,6 +393,47 @@ export function AdminBoardView({
           ) : null}
         </>
       )}
+      <dialog
+        ref={cancelDialog}
+        className={styles.dialog}
+        aria-labelledby="cancel-dialog-title"
+        aria-describedby="cancel-dialog-description"
+      >
+        <h2 id="cancel-dialog-title">
+          {cancelTarget
+            ? `${formatDisplayNo(cancelTarget.displayNo)}번 주문을 거절·취소할까요?`
+            : "주문을 거절·취소할까요?"}
+        </h2>
+        <p id="cancel-dialog-description">결제 금액 전액 환불로 취소되며 되돌릴 수 없습니다.</p>
+        <fieldset className={styles.reasonGroup}>
+          <legend>거절·취소 사유</legend>
+          {CANCEL_REASONS.map((reason) => (
+            <label key={reason} className={styles.reasonOption}>
+              <input
+                type="radio"
+                name="admin-cancel-reason"
+                value={reason}
+                checked={cancelReason === reason}
+                onChange={() => setCancelReason(reason)}
+              />
+              <span>{CANCEL_REASON_LABELS[reason]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className={styles.dialogActions}>
+          <button type="button" className={styles.logout} onClick={closeCancelDialog}>
+            닫기
+          </button>
+          <button
+            type="button"
+            className={styles.confirmCancel}
+            disabled={!cancelTarget || (cancelTarget ? pending.has(cancelTarget.orderId) : false)}
+            onClick={confirmCancel}
+          >
+            거절·취소 확정
+          </button>
+        </div>
+      </dialog>
     </main>
   );
 }

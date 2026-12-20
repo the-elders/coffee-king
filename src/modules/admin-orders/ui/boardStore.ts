@@ -3,6 +3,7 @@ import type { ErrorCode } from "@/shared/domain/errors";
 import type { Result } from "@/shared/domain/result";
 import type {
   AdminBoardResponse,
+  AdminCancelOrderRequest,
   AdvanceOrderRequest,
   BoardOrder,
   ConfirmingOrder,
@@ -27,6 +28,7 @@ export interface BoardDependencies {
   fetchBoard: () => Promise<Result<AdminBoardResponse>>;
   advance: (orderId: string, request: AdvanceOrderRequest) => Promise<Result<OrderStatusResponse>>;
   recheck?: (orderId: string) => Promise<Result<RecheckOrderResponse>>;
+  cancel?: (orderId: string, request: AdminCancelOrderRequest) => Promise<Result<unknown>>;
   onSessionLost: () => void;
   now?: () => number;
   onOrders?: (orders: readonly BoardOrder[]) => void;
@@ -46,6 +48,7 @@ export function createBoardStore({
   fetchBoard,
   advance,
   recheck,
+  cancel,
   onSessionLost,
   now = Date.now,
   onOrders,
@@ -181,6 +184,23 @@ export function createBoardStore({
     release(orderId);
   }
 
+  async function cancelOrder(orderId: string, request: AdminCancelOrderRequest) {
+    if (!cancel || sessionLost || state.pending.has(orderId)) return;
+    update({ pending: new Set(state.pending).add(orderId), actionError: null });
+    const result = await cancel(orderId, request);
+
+    if (!result.ok && isAdminSessionError(result.error.code)) {
+      loseSession();
+      return;
+    }
+    epoch += 1;
+    if (!result.ok) {
+      update({ actionError: result.error.code });
+    }
+    await refreshAfterChange();
+    release(orderId);
+  }
+
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -193,5 +213,6 @@ export function createBoardStore({
     retry,
     advanceOrder,
     recheckOrder,
+    cancelOrder,
   };
 }

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { advanceOrder, logInAdmin, loginErrorMessage, recheckOrder } from "./adminApi";
+import {
+  advanceOrder,
+  cancelAdminOrder,
+  logInAdmin,
+  loginErrorMessage,
+  recheckOrder,
+} from "./adminApi";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -76,5 +82,37 @@ describe("관리자 API 호출 (P0-13, P0-14)", () => {
       headers: { "Content-Type": "application/json", "x-coffee-king": "1" },
       body: "{}",
     });
+  });
+
+  it("거절·취소는 사유와 guard 헤더로 /api/admin/orders/[orderId]/cancel을 부르고 200·202를 모두 성공 처리한다 (P1-01)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ data: {} }, { status: 200 }))
+      .mockResolvedValueOnce(Response.json({ data: {} }, { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await cancelAdminOrder("a/b", { reason: "OUT_OF_STOCK" })).toEqual({
+      ok: true,
+      data: {},
+    });
+    expect(await cancelAdminOrder("a/b", { reason: "TOO_BUSY" })).toEqual({
+      ok: true,
+      data: {},
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/orders/a%2Fb/cancel");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-coffee-king": "1" },
+      body: '{"reason":"OUT_OF_STOCK"}',
+    });
+  });
+
+  it("허용되지 않은 취소 사유는 요청을 보내지 않고 VALIDATION_FAILED를 돌려준다 (P1-01)", async () => {
+    const fetchMock = stubFetch(200, { data: {} });
+    const result = await cancelAdminOrder("ord_1", {
+      reason: "INVALID" as "OTHER",
+    });
+    expect(result).toEqual({ ok: false, error: { code: "VALIDATION_FAILED" } });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

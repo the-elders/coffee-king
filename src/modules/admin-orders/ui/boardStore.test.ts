@@ -269,4 +269,51 @@ describe("주문판 흐름 (P0-14)", () => {
     await store.recheckOrder("order-1");
     expect(onSessionLost).toHaveBeenCalledTimes(1);
   });
+
+  it("거절·취소 중복 탭을 막고 완료 후 주문판을 다시 조회한다 (P1-01)", async () => {
+    const response = deferred<Result<unknown>>();
+    const cancel = vi.fn().mockReturnValue(response.promise);
+    const fetchBoard = vi
+      .fn()
+      .mockResolvedValueOnce(board("WAITING"))
+      .mockResolvedValueOnce(board("CANCELLING"));
+    const store = createBoardStore({
+      fetchBoard,
+      advance: vi.fn(),
+      cancel,
+      onSessionLost: vi.fn(),
+    });
+
+    await store.refresh();
+    const first = store.cancelOrder("order-1", { reason: "OUT_OF_STOCK" });
+    const second = store.cancelOrder("order-1", { reason: "TOO_BUSY" });
+    expect(store.getState().pending.has("order-1")).toBe(true);
+    response.resolve({ ok: true, data: {} });
+    await Promise.all([first, second]);
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledWith("order-1", { reason: "OUT_OF_STOCK" });
+    expect(store.getState().pending.size).toBe(0);
+    expect(store.getState().orders?.[0]?.orderStatus).toBe("CANCELLING");
+  });
+
+  it("거절·취소 실패 시 actionError를 기록하고 세션 만료 시 로그인으로 보낸다 (P1-01)", async () => {
+    const onSessionLost = vi.fn();
+    const store = createBoardStore({
+      fetchBoard: vi.fn().mockResolvedValue(board("WAITING")),
+      advance: vi.fn(),
+      cancel: vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, error: { code: "NOT_IMPLEMENTED" } })
+        .mockResolvedValueOnce({ ok: false, error: { code: "FORBIDDEN" } }),
+      onSessionLost,
+    });
+
+    await store.cancelOrder("order-1", { reason: "CLOSED" });
+    expect(store.getState().actionError).toBe("NOT_IMPLEMENTED");
+    expect(onSessionLost).not.toHaveBeenCalled();
+
+    await store.cancelOrder("order-1", { reason: "OTHER" });
+    expect(onSessionLost).toHaveBeenCalledTimes(1);
+  });
 });
