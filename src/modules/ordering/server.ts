@@ -11,6 +11,7 @@ import {
   type OrderStatusItem,
   type OrderStatusRecord,
 } from "./server/orderStatus";
+import { listMyOrders as readMyOrders, type MyOrdersDb } from "./server/myOrders";
 import { createOrderRequestSchema, type CreateOrderRequest } from "./domain/order";
 import type { CatalogReader, ServerCatalogMenu } from "./server/catalog";
 import {
@@ -93,6 +94,43 @@ export function createOrderStatusDb(): OrderStatusDb {
 
 export async function getOrderStatus(orderId: string, cookieHeader: string | null) {
   return readOrderStatus(orderId, cookieHeader, createOrderStatusDb());
+}
+
+export function createMyOrdersDb(): MyOrdersDb {
+  const client = getSupabaseAdminClient() as SupabaseClient<Database>;
+  return {
+    async readGuestTokens(orderIds) {
+      const { data, error } = await client
+        .from("guest_order_tokens")
+        .select("order_ref, token_hash, expires_at")
+        .in("order_ref", orderIds);
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        orderId: row.order_ref,
+        tokenHash: row.token_hash,
+        expiresAt: row.expires_at,
+      }));
+    },
+    async readOrders(orderIds) {
+      const { data, error } = await client
+        .from("orders")
+        .select("order_id, payment_status, order_status, display_no, total_amount, created_at")
+        .in("order_id", orderIds);
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        orderId: row.order_id,
+        displayNo: row.display_no,
+        orderStatus: row.order_status as OrderStatus | null,
+        paymentStatus: row.payment_status as PaymentStatus,
+        totalAmount: row.total_amount,
+        createdAt: row.created_at,
+      }));
+    },
+  };
+}
+
+export async function listMyOrders(cookieHeader: string | null) {
+  return readMyOrders(cookieHeader, createMyOrdersDb());
 }
 
 export function createCatalogReader(): CatalogReader {

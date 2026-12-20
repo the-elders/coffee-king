@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { createOrder, createRealDeps } = vi.hoisted(() => ({
+const { createOrder, createRealDeps, listMyOrders } = vi.hoisted(() => ({
+  listMyOrders: vi.fn(),
   createOrder: vi.fn(),
   createRealDeps: vi.fn(() => ({ marker: "deps" })),
 }));
 
 vi.mock("@/modules/ordering/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/modules/ordering/server")>();
-  return { ...actual, createOrder, createRealDeps };
+  return { ...actual, createOrder, createRealDeps, listMyOrders };
 });
 
 import { GET, POST } from "./route";
@@ -50,13 +51,38 @@ afterEach(() => {
   vi.unstubAllEnvs();
   createOrder.mockReset();
   createRealDeps.mockReset();
+  listMyOrders.mockReset();
 });
 
 describe("GET /api/orders (요구사항 P0-12)", () => {
-  it("구현 전이라 501 NOT_IMPLEMENTED를 돌려준다", async () => {
-    const response = await GET();
-    expect(response.status).toBe(501);
-    expect(await response.json()).toEqual({ error: { code: "NOT_IMPLEMENTED", message: "P0-12" } });
+  it("쿠키 헤더를 넘겨 받은 주문 목록을 data.orders로 돌려준다", async () => {
+    const orders = [
+      {
+        orderId: "o1",
+        displayNo: 7,
+        orderStatus: "WAITING",
+        paymentStatus: "PAID",
+        totalAmount: 2500,
+        createdAt: "2026-12-20T10:00:00.000Z",
+      },
+    ];
+    listMyOrders.mockResolvedValue(orders);
+    const response = await GET(
+      new Request("http://localhost:3000/api/orders", {
+        headers: { Cookie: "__Secure-ck_guest_o1=t" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { orders } });
+    expect(listMyOrders).toHaveBeenCalledWith("__Secure-ck_guest_o1=t");
+  });
+
+  it("쿠키가 없으면 빈 목록", async () => {
+    listMyOrders.mockResolvedValue([]);
+    const response = await GET(new Request("http://localhost:3000/api/orders"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { orders: [] } });
+    expect(listMyOrders).toHaveBeenCalledWith(null);
   });
 });
 
