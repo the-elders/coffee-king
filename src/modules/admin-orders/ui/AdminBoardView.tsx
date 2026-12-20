@@ -1,0 +1,210 @@
+"use client";
+
+import { useState } from "react";
+import { getErrorMessage, type ErrorCode } from "@/shared/domain/errors";
+import { StatePanel, SyncBanner } from "@/shared/ui";
+import tokens from "@/shared/ui/customerTokens.module.css";
+import {
+  BOARD_COLUMNS,
+  WAIT_MINUTE_CHOICES,
+  formatDisplayNo,
+  formatElapsed,
+  ordersIn,
+  type AdvanceOrderRequest,
+  type AdvanceTarget,
+  type BoardOrder,
+} from "../domain/board";
+import type { BoardState } from "./boardStore";
+import styles from "./AdminBoard.module.css";
+
+export interface AdminBoardViewProps {
+  state: BoardState;
+  now: number;
+  logoutError: ErrorCode | null;
+  loggingOut: boolean;
+  onRetry: () => void;
+  onAdvance: (orderId: string, request: AdvanceOrderRequest) => void;
+  onLogout: () => void;
+}
+
+function formatClock(time: number) {
+  return new Date(time).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+}
+
+interface OrderCardProps {
+  order: BoardOrder;
+  now: number;
+  next?: { to: AdvanceTarget; label: string };
+  pending: boolean;
+  onAdvance: AdminBoardViewProps["onAdvance"];
+}
+
+function OrderCard({ order, now, next, pending, onAdvance }: OrderCardProps) {
+  const [minutes, setMinutes] = useState<number>(WAIT_MINUTE_CHOICES[0]);
+  const number = formatDisplayNo(order.displayNo);
+
+  function advance(to: AdvanceTarget) {
+    onAdvance(
+      order.orderId,
+      to === "PREPARING" ? { status: to, estimatedMinutes: minutes } : { status: to },
+    );
+  }
+
+  return (
+    <li className={styles.card} data-status={order.orderStatus}>
+      <div className={styles.cardHead}>
+        <strong className={styles.number}>{number}</strong>
+        <span className={styles.elapsed}>{formatElapsed(order.createdAt, now)}</span>
+      </div>
+      <ul className={styles.items}>
+        {order.items.map((item, index) => (
+          <li key={index}>
+            <span>
+              {item.menuName} × {item.quantity}
+            </span>
+            {item.options.length > 0 ? <small>{item.options.join(", ")}</small> : null}
+          </li>
+        ))}
+      </ul>
+      {order.orderStatus !== "WAITING" && order.estimatedReadyAt ? (
+        <p className={styles.estimate}>
+          예상 완료 {formatClock(Date.parse(order.estimatedReadyAt))}
+        </p>
+      ) : null}
+      {next?.to === "PREPARING" ? (
+        <label className={styles.wait}>
+          예상 대기
+          <select
+            value={minutes}
+            disabled={pending}
+            onChange={(event) => setMinutes(Number(event.target.value))}
+          >
+            {WAIT_MINUTE_CHOICES.map((choice) => (
+              <option key={choice} value={choice}>
+                {choice}분
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {next ? (
+        <button
+          type="button"
+          className={styles.action}
+          disabled={pending}
+          aria-label={`${number} ${next.label}`}
+          onClick={() => advance(next.to)}
+        >
+          {pending ? "처리 중…" : next.label}
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+export function AdminBoardView({
+  state,
+  now,
+  logoutError,
+  loggingOut,
+  onRetry,
+  onAdvance,
+  onLogout,
+}: AdminBoardViewProps) {
+  const { orders, loadError, actionError, pending, retrying, lastUpdatedAt } = state;
+  const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
+
+  return (
+    <main className={`${tokens.tokens} ${styles.page}`}>
+      <header className={styles.header}>
+        <h1>주문판</h1>
+        <button type="button" className={styles.logout} onClick={onLogout} disabled={loggingOut}>
+          로그아웃
+        </button>
+      </header>
+      {logoutError ? (
+        <p className={styles.alert} role="alert">
+          로그아웃하지 못했어요. {getErrorMessage(logoutError)}
+        </p>
+      ) : null}
+      {actionError ? (
+        <p className={styles.alert} role="alert">
+          {getErrorMessage(actionError)}
+        </p>
+      ) : null}
+
+      {orders === null ? (
+        loadError ? (
+          <StatePanel
+            variant="error"
+            title="주문을 불러오지 못했어요"
+            description={getErrorMessage(loadError)}
+            action={
+              <button type="button" onClick={onRetry} disabled={retrying}>
+                다시 시도
+              </button>
+            }
+          />
+        ) : (
+          <StatePanel variant="loading" title="주문 불러오는 중" />
+        )
+      ) : (
+        <>
+          {loadError ? (
+            <SyncBanner
+              lastUpdatedLabel={lastUpdatedAt ? formatClock(lastUpdatedAt) : undefined}
+              isRefreshing={retrying}
+              onRetry={onRetry}
+            />
+          ) : null}
+          {orders.length === 0 ? (
+            <StatePanel variant="empty" title="새 주문이 없어요" />
+          ) : (
+            <div className={styles.columns}>
+              {BOARD_COLUMNS.map((column) => {
+                const columnOrders = ordersIn(orders, column.status);
+                return (
+                  <section key={column.status} aria-label={column.title}>
+                    <h2>
+                      {column.title} <span>{columnOrders.length}</span>
+                    </h2>
+                    <ul className={styles.cards}>
+                      {columnOrders.map((order) => (
+                        <OrderCard
+                          key={order.orderId}
+                          order={order}
+                          now={now}
+                          next={column.next}
+                          pending={pending.has(order.orderId)}
+                          onAdvance={onAdvance}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+          {cancelling.length > 0 ? (
+            <section className={styles.cancelling} aria-label="취소 처리 중">
+              <h2>
+                취소 처리 중 <span>{cancelling.length}</span>
+              </h2>
+              <ul className={styles.cards}>
+                {cancelling.map((order) => (
+                  <OrderCard
+                    key={order.orderId}
+                    order={order}
+                    now={now}
+                    pending={false}
+                    onAdvance={onAdvance}
+                  />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      )}
+    </main>
+  );
+}
