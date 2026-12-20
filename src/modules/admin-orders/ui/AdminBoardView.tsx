@@ -218,21 +218,32 @@ export function AdminBoardView({
   const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
   const confirming = sortConfirmingOrders(confirmingOrders);
   const waitingCount = orders ? ordersIn(orders, "WAITING").length : null;
+  const liveCancelTarget =
+    cancelTarget &&
+    orders?.find(
+      (order) => order.orderId === cancelTarget.orderId && order.orderStatus !== "CANCELLING",
+    )
+      ? cancelTarget
+      : null;
 
   function openCancelDialog(order: BoardOrder) {
     setCancelTarget(order);
     setCancelReason(CANCEL_REASONS[0]);
-    cancelDialog.current?.showModal();
+    if (cancelDialog.current && !cancelDialog.current.open) {
+      cancelDialog.current.showModal();
+    }
   }
 
   function closeCancelDialog() {
-    cancelDialog.current?.close();
+    if (cancelDialog.current?.open) {
+      cancelDialog.current.close();
+    }
     setCancelTarget(null);
   }
 
   function confirmCancel() {
-    if (!cancelTarget || !onCancel) return;
-    const targetId = cancelTarget.orderId;
+    if (!liveCancelTarget || !onCancel) return;
+    const targetId = liveCancelTarget.orderId;
     closeCancelDialog();
     onCancel(targetId, { reason: cancelReason });
   }
@@ -398,6 +409,7 @@ export function AdminBoardView({
         className={styles.dialog}
         aria-labelledby="cancel-dialog-title"
         aria-describedby="cancel-dialog-description"
+        onClose={() => setCancelTarget(null)}
       >
         <h2 id="cancel-dialog-title">
           {cancelTarget
@@ -405,6 +417,11 @@ export function AdminBoardView({
             : "주문을 거절·취소할까요?"}
         </h2>
         <p id="cancel-dialog-description">결제 금액 전액 환불로 취소되며 되돌릴 수 없습니다.</p>
+        {cancelTarget && !liveCancelTarget ? (
+          <p role="alert" className={styles.alert}>
+            이미 상태가 변경돼 취소할 수 없는 주문이에요.
+          </p>
+        ) : null}
         <fieldset className={styles.reasonGroup}>
           <legend>거절·취소 사유</legend>
           {CANCEL_REASONS.map((reason) => (
@@ -427,7 +444,7 @@ export function AdminBoardView({
           <button
             type="button"
             className={styles.confirmCancel}
-            disabled={!cancelTarget || (cancelTarget ? pending.has(cancelTarget.orderId) : false)}
+            disabled={!liveCancelTarget || pending.has(liveCancelTarget.orderId)}
             onClick={confirmCancel}
           >
             거절·취소 확정
