@@ -1,9 +1,24 @@
-import { describe, expect, it, vi } from "vitest";
-import { adminBoardResponseSchema, orderStatusResponseSchema } from "../domain/board";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  BOARD_STATUSES,
+  adminBoardResponseSchema,
+  orderStatusResponseSchema,
+} from "../domain/board";
+
+const { getSupabaseAdminClientMock } = vi.hoisted(() => ({
+  getSupabaseAdminClientMock: vi.fn(),
+}));
+
+vi.mock("@/shared/server/supabase/adminClient", () => ({
+  getSupabaseAdminClient: getSupabaseAdminClientMock,
+}));
+
 import {
   advanceAdminOrderStatus,
+  createAdminBoardDeps,
   extractOptionLabels,
   getAdminBoardOrders,
+  orderIdParamSchema,
   type AdminBoardDeps,
   type RawBoardOrderRow,
   type RawOrderItemRow,
@@ -48,7 +63,21 @@ function makeFakeDeps(overrides: Partial<AdminBoardDeps> = {}): AdminBoardDeps {
   };
 }
 
+afterEach(() => {
+  getSupabaseAdminClientMock.mockReset();
+});
+
 describe("관리자 주문판 서버 모듈 (P0-14, P0-15)", () => {
+  describe("orderIdParamSchema", () => {
+    it("앞뒤 공백이 있거나 비어 있거나 64자를 넘으면 거절한다", () => {
+      expect(orderIdParamSchema.safeParse("ord_abc123").success).toBe(true);
+      expect(orderIdParamSchema.safeParse(" ord_abc123 ").success).toBe(false);
+      expect(orderIdParamSchema.safeParse("   ").success).toBe(false);
+      expect(orderIdParamSchema.safeParse("").success).toBe(false);
+      expect(orderIdParamSchema.safeParse("a".repeat(65)).success).toBe(false);
+    });
+  });
+
   describe("extractOptionLabels", () => {
     it("객체 배열(label/name)과 문자열 배열에서 표시 이름만 뽑는다", () => {
       expect(
@@ -194,6 +223,141 @@ describe("관리자 주문판 서버 모듈 (P0-14, P0-15)", () => {
       const result = await advanceAdminOrderStatus("ord_abc123", { status: "COMPLETED" }, deps);
       expect(result).toEqual({ ok: false, error: { code: "INVALID_TRANSITION" } });
       expect(deps.recordStatusTransition).not.toHaveBeenCalled();
+    });
+
+    it("갱신된 행의 상태 값이 계약 밖이면 INTERNAL_ERROR를 던진다", async () => {
+      const deps = makeFakeDeps({
+        updateOrderStatus: vi.fn().mockResolvedValue({ ...SAMPLE_ORDER, order_status: "UNKNOWN" }),
+      });
+
+      await expect(
+        advanceAdminOrderStatus("ord_abc123", { status: "PREPARING", estimatedMinutes: 5 }, deps),
+      ).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    });
+  });
+
+  describe("createAdminBoardDeps", () => {
+    it("listActiveOrders는 PAID와 진행 중 상태만 조회하고 DB 오류를 INTERNAL_ERROR로 바꾼다", async () => {
+      const secondOrder = vi.fn().mockResolvedValue({ data: [SAMPLE_ORDER], error: null });
+      const firstOrder = vi.fn().mockReturnValue({ order: secondOrder });
+      const inFn = vi.fn().mockReturnValue({ order: firstOrder });
+      const eq = vi.fn().mockReturnValue({ in: inFn });
+      const select = vi.fn().mockReturnValue({ eq });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+
+      const deps = createAdminBoardDeps();
+      await expect(deps.listActiveOrders()).resolves.toEqual([SAMPLE_ORDER]);
+      expect(eq).toHaveBeenCalledWith("payment_status", "PAID");
+      expect(inFn).toHaveBeenCalledWith("order_status", [...BOARD_STATUSES]);
+
+      secondOrder.mockResolvedValueOnce({ data: null, error: { code: "08006" } });
+      await expect(deps.listActiveOrders()).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    });
+
+    it("listItemsForOrders는 빈 배열이면 DB를 부르지 않고, DB 오류는 INTERNAL_ERROR를 던진다", async () => {
+      const deps = createAdminBoardDeps();
+      await expect(deps.listItemsForOrders([])).resolves.toEqual([]);
+      expect(getSupabaseAdminClientMock).not.toHaveBeenCalled();
+
+      const secondOrder = vi.fn().mockResolvedValue({ data: null, error: { code: "XX000" } });
+      const firstOrder = vi.fn().mockReturnValue({ order: secondOrder });
+      const inFn = vi.fn().mockReturnValue({ order: firstOrder });
+      const select = vi.fn().mockReturnValue({ in: inFn });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+
+      await expect(deps.listItemsForOrders(["ord_abc123"])).rejects.toMatchObject({
+        code: "INTERNAL_ERROR",
+      });
+    });
+
+    it("updateOrderStatus는 order_id·payment_status·order_status 조건부 UPDATE를 실행하고 오류를 INTERNAL_ERROR로 바꾼다", async () => {
+      const maybeSingle = vi
+        .fn()
+        .mockResolvedValue({ data: { ...SAMPLE_ORDER, order_status: "PREPARING" }, error: null });
+      const select = vi.fn().mockReturnValue({ maybeSingle });
+      const eqStatus = vi.fn().mockReturnValue({ select });
+      const eqPayment = vi.fn().mockReturnValue({ eq: eqStatus });
+      const eqId = vi.fn().mockReturnValue({ eq: eqPayment });
+      const update = vi.fn().mockReturnValue({ eq: eqId });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ update }) });
+
+      const deps = createAdminBoardDeps();
+      const updated = await deps.updateOrderStatus({
+        orderId: "ord_abc123",
+        expectedFrom: "WAITING",
+        to: "PREPARING",
+        estimatedReadyAt: "2026-12-20T10:00:00.000Z",
+      });
+      expect(updated?.order_status).toBe("PREPARING");
+      expect(update).toHaveBeenCalledWith({
+        order_status: "PREPARING",
+        estimated_ready_at: "2026-12-20T10:00:00.000Z",
+      });
+      expect(eqId).toHaveBeenCalledWith("order_id", "ord_abc123");
+      expect(eqPayment).toHaveBeenCalledWith("payment_status", "PAID");
+      expect(eqStatus).toHaveBeenCalledWith("order_status", "WAITING");
+
+      maybeSingle.mockResolvedValueOnce({ data: null, error: { code: "23514" } });
+      await expect(
+        deps.updateOrderStatus({
+          orderId: "ord_abc123",
+          expectedFrom: "WAITING",
+          to: "PREPARING",
+        }),
+      ).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    });
+
+    it("orderExists는 행 존재 여부를 돌려주고 DB 오류를 INTERNAL_ERROR로 바꾼다", async () => {
+      const maybeSingle = vi
+        .fn()
+        .mockResolvedValueOnce({ data: { order_id: "ord_abc123" }, error: null })
+        .mockResolvedValueOnce({ data: null, error: null })
+        .mockResolvedValueOnce({ data: null, error: { code: "57014" } });
+      const eq = vi.fn().mockReturnValue({ maybeSingle });
+      const select = vi.fn().mockReturnValue({ eq });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+
+      const deps = createAdminBoardDeps();
+      await expect(deps.orderExists("ord_abc123")).resolves.toBe(true);
+      await expect(deps.orderExists("ord_missing")).resolves.toBe(false);
+      await expect(deps.orderExists("ord_err")).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    });
+
+    it("recordStatusTransition은 payment_logs에 전이를 남기고 실패 시 오류만 기록하고 던지지 않는다", async () => {
+      const insert = vi
+        .fn()
+        .mockResolvedValueOnce({ error: null })
+        .mockResolvedValueOnce({ error: { code: "23503" } });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ insert }) });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const deps = createAdminBoardDeps();
+      await deps.recordStatusTransition({
+        orderId: "ord_abc123",
+        fromOrderStatus: "WAITING",
+        toOrderStatus: "PREPARING",
+      });
+      expect(insert).toHaveBeenCalledWith({
+        order_ref: "ord_abc123",
+        from_payment_status: "PAID",
+        to_payment_status: "PAID",
+        from_order_status: "WAITING",
+        to_order_status: "PREPARING",
+      });
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      await deps.recordStatusTransition({
+        orderId: "ord_abc123",
+        fromOrderStatus: "PREPARING",
+        toOrderStatus: "READY",
+      });
+      expect(errorSpy).toHaveBeenCalledWith({
+        routeTemplate: "/api/admin/orders/[orderId]/status",
+        code: "INTERNAL_ERROR",
+        errorName: "PaymentLogInsertError",
+        errorMessage: "23503",
+      });
+      errorSpy.mockRestore();
     });
   });
 });

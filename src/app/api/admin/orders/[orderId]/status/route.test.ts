@@ -101,6 +101,15 @@ describe("POST /api/admin/orders/[orderId]/status (요구사항 P0-14)", () => {
     expect(advanceAdminOrderStatus).not.toHaveBeenCalled();
   });
 
+  it("주문 ID에 앞뒤 공백이 있으면 정규화하지 않고 400 VALIDATION_FAILED이다", async () => {
+    stubOrigin();
+    requireAdmin.mockResolvedValue({ ok: true, data: { userId: "admin-1", setCookies: [] } });
+    const response = await POST(makeRequest("ord_1", { status: "READY" }), makeContext(" ord_1 "));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: { code: "VALIDATION_FAILED" } });
+    expect(advanceAdminOrderStatus).not.toHaveBeenCalled();
+  });
+
   it("주문 상태를 변경하면 200과 갱신된 주문 응답·쿠키를 돌려준다", async () => {
     stubOrigin();
     requireAdmin.mockResolvedValue({

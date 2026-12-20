@@ -6,6 +6,12 @@ import "server-only";
 import { z } from "zod";
 import { AppException } from "@/shared/domain/appException";
 import type { Result } from "@/shared/domain/result";
+import {
+  ORDER_STATUSES,
+  PAYMENT_STATUSES,
+  type OrderStatus,
+  type PaymentStatus,
+} from "@/shared/domain/status";
 import { getSupabaseAdminClient } from "@/shared/server/supabase/adminClient";
 import {
   BOARD_STATUSES,
@@ -18,7 +24,11 @@ import {
   type OrderStatusResponse,
 } from "../domain/board";
 
-export const orderIdParamSchema = z.string().trim().min(1).max(64);
+export const orderIdParamSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .refine((value) => value === value.trim());
 
 type AdvanceFromStatus = Exclude<BoardStatus, "CANCELLING">;
 
@@ -67,6 +77,14 @@ export interface AdminBoardDeps {
 
 function isBoardStatus(value: string | null): value is BoardStatus {
   return value !== null && (BOARD_STATUSES as readonly string[]).includes(value);
+}
+
+function isOrderStatus(value: string | null): value is OrderStatus {
+  return value !== null && (ORDER_STATUSES as readonly string[]).includes(value);
+}
+
+function isPaymentStatus(value: string): value is PaymentStatus {
+  return (PAYMENT_STATUSES as readonly string[]).includes(value);
 }
 
 function toIsoTimestamp(raw: string): string {
@@ -272,7 +290,12 @@ export async function advanceAdminOrderStatus(
     toOrderStatus: request.status,
   });
 
-  if (updated.display_no === null || updated.display_no <= 0 || updated.order_status === null) {
+  if (
+    updated.display_no === null ||
+    updated.display_no <= 0 ||
+    !isOrderStatus(updated.order_status) ||
+    !isPaymentStatus(updated.payment_status)
+  ) {
     throw new AppException("INTERNAL_ERROR", undefined, {
       cause: new Error("invalid_updated_order_row"),
     });
@@ -286,8 +309,8 @@ export async function advanceAdminOrderStatus(
       orderId: updated.order_id,
       orderNumber: formatDisplayNo(updated.display_no),
       displayNo: updated.display_no,
-      orderStatus: updated.order_status as OrderStatusResponse["orderStatus"],
-      paymentStatus: updated.payment_status as OrderStatusResponse["paymentStatus"],
+      orderStatus: updated.order_status,
+      paymentStatus: updated.payment_status,
       totalAmount: updated.total_amount,
       createdAt: toIsoTimestamp(updated.created_at),
       estimatedReadyAt: updated.estimated_ready_at
