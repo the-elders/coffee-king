@@ -31,7 +31,7 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
     const request = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
     vi.stubGlobal("navigator", { wakeLock: { request } });
     const onStatus = vi.fn();
-    const stop = startWakeLock(onStatus);
+    const wakeLock = startWakeLock(onStatus);
     await flush();
     expect(onStatus).toHaveBeenLastCalledWith("active");
     doc.visibilityState = "hidden";
@@ -43,7 +43,7 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
     await flush();
     expect(request).toHaveBeenCalledTimes(2);
     expect(onStatus).toHaveBeenLastCalledWith("active");
-    stop();
+    wakeLock.stop();
     expect(second.release).toHaveBeenCalledTimes(1);
   });
 
@@ -58,8 +58,8 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
     );
     vi.stubGlobal("navigator", { wakeLock: { request } });
     const onStatus = vi.fn();
-    const stop = startWakeLock(onStatus);
-    stop();
+    const wakeLock = startWakeLock(onStatus);
+    wakeLock.stop();
     resolve(lock);
     await flush();
     expect(lock.release).toHaveBeenCalledTimes(1);
@@ -70,16 +70,51 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
     environment();
     vi.stubGlobal("navigator", {});
     const unsupported = vi.fn();
-    startWakeLock(unsupported)();
+    startWakeLock(unsupported).stop();
     expect(unsupported).toHaveBeenCalledWith("unavailable");
     vi.stubGlobal("navigator", {
       wakeLock: { request: vi.fn().mockRejectedValue(new Error("denied")) },
     });
     const denied = vi.fn();
-    const stop = startWakeLock(denied);
+    const wakeLock = startWakeLock(denied);
     await flush();
     expect(denied).toHaveBeenCalledWith("unavailable");
-    stop();
+    wakeLock.stop();
+  });
+
+  it("활성 잠금이 해제되면 화면에서 다시 요청하고 종료할 때 해제한다", async () => {
+    environment();
+    const first = sentinel();
+    const second = sentinel();
+    const request = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    vi.stubGlobal("navigator", { wakeLock: { request } });
+    const onStatus = vi.fn();
+    const wakeLock = startWakeLock(onStatus);
+    await flush();
+    first.dispatchEvent(new Event("release"));
+    expect(onStatus).toHaveBeenLastCalledWith("unavailable");
+    wakeLock.retry();
+    wakeLock.retry();
+    await flush();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(onStatus).toHaveBeenLastCalledWith("active");
+    wakeLock.stop();
+    expect(second.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("재요청이 거부되면 다시 실패 안내하고 이후 재시도할 수 있다", async () => {
+    environment();
+    const lock = sentinel();
+    const request = vi.fn().mockRejectedValueOnce(new Error("denied")).mockResolvedValueOnce(lock);
+    vi.stubGlobal("navigator", { wakeLock: { request } });
+    const onStatus = vi.fn();
+    const wakeLock = startWakeLock(onStatus);
+    await flush();
+    expect(onStatus).toHaveBeenLastCalledWith("unavailable");
+    wakeLock.retry();
+    await flush();
+    expect(onStatus).toHaveBeenLastCalledWith("active");
+    wakeLock.stop();
   });
 
   it("화면을 벗어났다가 돌아온 사이 늦은 요청은 현재 잠금을 덮어쓰지 않는다", async () => {
@@ -97,7 +132,7 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
       .mockResolvedValueOnce(latest);
     vi.stubGlobal("navigator", { wakeLock: { request } });
     const onStatus = vi.fn();
-    const stop = startWakeLock(onStatus);
+    const wakeLock = startWakeLock(onStatus);
     doc.visibilityState = "hidden";
     doc.dispatchEvent(new Event("visibilitychange"));
     doc.visibilityState = "visible";
@@ -108,6 +143,6 @@ describe("주문판 화면 꺼짐 방지 (P0-15)", () => {
     expect(stale.release).toHaveBeenCalledTimes(1);
     expect(latest.release).not.toHaveBeenCalled();
     expect(onStatus).toHaveBeenLastCalledWith("active");
-    stop();
+    wakeLock.stop();
   });
 });

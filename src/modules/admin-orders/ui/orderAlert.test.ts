@@ -19,6 +19,7 @@ function audioMock() {
   const parameter = { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
   const audio = {
     state: "running",
+    onstatechange: null as null | (() => void),
     currentTime: 1,
     destination: {},
     resume: vi.fn().mockResolvedValue(undefined),
@@ -32,6 +33,9 @@ function audioMock() {
       stop: vi.fn(),
     }),
   };
+  audio.resume.mockImplementation(async () => {
+    audio.state = "running";
+  });
   vi.stubGlobal(
     "AudioContext",
     vi.fn(function () {
@@ -85,5 +89,48 @@ describe("새 주문 알림 (P0-15)", () => {
     audio.state = "suspended";
     alert.observe([order("one")]);
     expect(failed).toHaveBeenCalledOnce();
+  });
+});
+
+describe("중단된 소리 알림 복구 (P0-15)", () => {
+  it("알림을 켠 뒤 중단된 동안 발견한 대기 주문을 복구하고 중복하지 않는다", async () => {
+    const { audio, starts } = audioMock();
+    const failed = vi.fn();
+    const alert = createOrderAlert(failed);
+    alert.observe([]);
+    await alert.enable();
+    audio.state = "suspended";
+    audio.onstatechange?.();
+    alert.observe([order("one"), order("two")]);
+    expect(starts).toHaveLength(1);
+    expect(failed).toHaveBeenCalledOnce();
+    expect(await alert.enable()).toBe(true);
+    expect(starts).toHaveLength(4);
+    alert.observe([order("one"), order("two")]);
+    expect(starts).toHaveLength(4);
+  });
+
+  it("재생이 실패한 주문과 그 뒤의 주문을 복구한다", async () => {
+    const { audio, starts } = audioMock();
+    const alert = createOrderAlert(vi.fn());
+    alert.observe([]);
+    await alert.enable();
+    audio.state = "suspended";
+    alert.observe([order("one"), order("two")]);
+    expect(await alert.enable()).toBe(true);
+    expect(starts).toHaveLength(4);
+  });
+
+  it("복구 전에 대기 상태가 끝난 주문은 알리지 않는다", async () => {
+    const { audio, starts } = audioMock();
+    const alert = createOrderAlert(vi.fn());
+    alert.observe([]);
+    await alert.enable();
+    audio.state = "suspended";
+    audio.onstatechange?.();
+    alert.observe([order("one"), order("two")]);
+    alert.observe([order("one", "PREPARING"), order("two")]);
+    expect(await alert.enable()).toBe(true);
+    expect(starts).toHaveLength(3);
   });
 });

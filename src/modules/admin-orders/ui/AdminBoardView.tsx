@@ -31,6 +31,7 @@ export interface AdminBoardViewProps {
   enablingSound: boolean;
   wakeStatus: "active" | "unavailable" | "inactive";
   onEnableSound: () => void;
+  onRetryWakeLock: () => void;
 }
 
 function formatClock(time: number) {
@@ -121,6 +122,7 @@ export function AdminBoardView({
   enablingSound,
   wakeStatus,
   onEnableSound,
+  onRetryWakeLock,
 }: AdminBoardViewProps) {
   const { orders, loadError, actionError, pending, retrying, lastUpdatedAt } = state;
   const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
@@ -152,9 +154,19 @@ export function AdminBoardView({
         </p>
       ) : null}
       {wakeStatus === "unavailable" ? (
-        <p className={styles.alert} role="status">
-          화면 꺼짐 방지를 사용할 수 없어요. 기기의 자동 잠금 설정을 확인해 주세요.
-        </p>
+        <div className={styles.wakeAlert} role="status">
+          <p className={styles.alert}>
+            화면 꺼짐 방지를 사용할 수 없어요. 기기의 자동 잠금 설정을 확인해 주세요.
+          </p>
+          <button
+            type="button"
+            className={styles.soundButton}
+            onClick={onRetryWakeLock}
+            aria-label="화면 꺼짐 방지 다시 시도"
+          >
+            다시 시도
+          </button>
+        </div>
       ) : null}
       {waitingCount !== null ? (
         <p className={styles.waitingCount} aria-live="polite">

@@ -20,6 +20,7 @@ export function AdminBoardScreen() {
   const [wakeStatus, setWakeStatus] = useState<WakeLockStatus>("inactive");
   const enabling = useRef(false);
   const active = useRef(false);
+  const retryWakeLock = useRef<(() => void) | null>(null);
   const [alert] = useState(() =>
     createOrderAlert(() => {
       setSoundEnabled(false);
@@ -34,7 +35,8 @@ export function AdminBoardScreen() {
 
   useEffect(() => {
     active.current = true;
-    const stopWakeLock = startWakeLock(setWakeStatus);
+    const wakeLock = startWakeLock(setWakeStatus);
+    retryWakeLock.current = wakeLock.retry;
     const stopPolling = startBoardPolling(() => {
       setNow(Date.now());
       void store.refresh();
@@ -43,7 +45,8 @@ export function AdminBoardScreen() {
     return () => {
       active.current = false;
       stopPolling();
-      stopWakeLock();
+      retryWakeLock.current = null;
+      wakeLock.stop();
       alert.close();
       window.clearInterval(clock);
     };
@@ -83,6 +86,7 @@ export function AdminBoardScreen() {
       enablingSound={enablingSound}
       wakeStatus={wakeStatus}
       onEnableSound={() => void enableSound()}
+      onRetryWakeLock={() => retryWakeLock.current?.()}
       state={state}
       now={now}
       logoutError={logoutError}

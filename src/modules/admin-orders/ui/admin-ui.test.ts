@@ -21,6 +21,7 @@ function render(state: Partial<BoardState>) {
       onAdvance: noop,
       onLogout: noop,
       onEnableSound: noop,
+      onRetryWakeLock: noop,
       soundEnabled: false,
       soundError: false,
       enablingSound: false,
@@ -71,10 +72,12 @@ describe("관리자 화면", () => {
         onAdvance: noop,
         onLogout: noop,
         onEnableSound: noop,
+        onRetryWakeLock: noop,
       }),
     );
     expect(markup).toContain("소리를 재생하지 못했어요");
     expect(markup).toContain("화면 꺼짐 방지를 사용할 수 없어요");
+    expect(markup).toContain("다시 시도");
     expect(markup).toContain("접수 대기");
     expect(markup).toContain("1건");
   });
