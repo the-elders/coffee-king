@@ -81,11 +81,14 @@ create table public.order_items (
   base_unit_price integer not null check (base_unit_price > 0),
   option_unit_price integer not null default 0 check (option_unit_price >= 0),
   quantity integer not null check (quantity between 1 and 20),
+  stamp_unit_index_high_water integer not null default 0,
   subtotal integer not null check (subtotal > 0),
   options jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
   created_at timestamptz not null default now(),
   constraint order_items_price_snapshot_check
     check (unit_price = base_unit_price + option_unit_price),
+  constraint order_items_stamp_unit_index_high_water_check
+    check (stamp_unit_index_high_water between 0 and quantity),
   constraint order_items_order_ref_item_id_unique unique (order_ref, order_item_id),
   constraint order_items_line_total_matches_check check (subtotal = unit_price * quantity)
 );
@@ -98,6 +101,8 @@ comment on column public.order_items.unit_price is
   '옵션 가격을 포함한 최종 1잔 단가(정수 KRW)';
 comment on column public.order_items.options is
   '주문 시점 선택 옵션의 이름과 가격 스냅샷을 담는 JSON 배열';
+comment on column public.order_items.stamp_unit_index_high_water is
+  '이미 스탬프 적립에 사용한 가장 큰 잔 순번. 스탬프 중복 적립을 막기 위해 감소시키지 않는다.';
 
 create table public.payment_attempts (
   payment_attempt_id uuid primary key default gen_random_uuid(),
@@ -170,6 +175,45 @@ create table public.coupons (
     foreign key (user_id, milestone_seq, source_stamp_id)
     references public.stamps(user_id, seq, stamp_id) on delete cascade
 );
+
+create function public.record_stamp_unit_index()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.order_items
+  set stamp_unit_index_high_water = greatest(stamp_unit_index_high_water, new.unit_index)
+  where order_ref = new.order_ref
+    and order_item_id = new.order_item_ref
+    and quantity >= new.unit_index;
+
+  if found then
+    return new;
+  end if;
+
+  if exists (
+    select 1
+    from public.order_items
+    where order_ref = new.order_ref
+      and order_item_id = new.order_item_ref
+  ) then
+    raise exception 'stamp unit index exceeds order item quantity'
+      using errcode = '23514',
+        constraint = 'order_items_stamp_unit_index_high_water_check';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger stamps_record_unit_index
+before insert or update of order_ref, order_item_ref, unit_index
+on public.stamps
+for each row execute function public.record_stamp_unit_index();
+
+revoke execute on function public.record_stamp_unit_index() from public, anon, authenticated;
+grant execute on function public.record_stamp_unit_index() to service_role;
 
 create index orders_created_at_status_idx on public.orders (created_at, order_status);
 create index order_items_order_ref_idx on public.order_items (order_ref);

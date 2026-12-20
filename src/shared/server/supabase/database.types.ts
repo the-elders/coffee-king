@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "base_unit_price": number,"created_at": string,"menu_name": string,"menu_ref": string | null,"option_unit_price": number,"options": NonNullable<Json>,"order_item_id": string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
+                    "base_unit_price": number,"created_at": string,"menu_name": string,"menu_ref": string | null,"option_unit_price": number,"options": NonNullable<Json>,"order_item_id": string,"order_ref": string,"quantity": number,"stamp_unit_index_high_water": number,"subtotal": number,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_unit_price": number,"created_at"?: string,"menu_name": string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
+                    "base_unit_price": number,"created_at"?: string,"menu_name": string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref": string,"quantity": number,"stamp_unit_index_high_water"?: number,"subtotal": number,"unit_price": number
                   }
                   Update: {
-                    "base_unit_price"?: number,"created_at"?: string,"menu_name"?: string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref"?: string,"quantity"?: number,"subtotal"?: number,"unit_price"?: number
+                    "base_unit_price"?: number,"created_at"?: string,"menu_name"?: string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref"?: string,"quantity"?: number,"stamp_unit_index_high_water"?: number,"subtotal"?: number,"unit_price"?: number
                   }
                   Relationships: [
                     {
