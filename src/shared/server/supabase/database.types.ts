@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-
+  
   "public": {
           Tables: {
             "admin_users": {
@@ -17,7 +17,7 @@ export type Database = {
                     "created_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"coupons": {
                   Row: {
@@ -51,7 +51,7 @@ isOneToOne: false
                     "last_display_no"?: number,"order_date"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"guest_order_tokens": {
                   Row: {
@@ -111,7 +111,7 @@ isOneToOne: false
                     "group_id"?: string,"group_title"?: string,"label"?: string,"option_id"?: string,"price"?: number,"selection"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"menus": {
                   Row: {
@@ -125,7 +125,7 @@ isOneToOne: false
                     "created_at"?: string,"description"?: string,"image_url"?: string | null,"is_coupon_eligible"?: boolean,"is_sold_out"?: boolean,"menu_id"?: string,"name"?: string,"price"?: number
                   }
                   Relationships: [
-
+                    
                   ]
                 },"order_items": {
                   Row: {
@@ -165,7 +165,7 @@ isOneToOne: false
                     "cancel_idempotency_key"?: string | null,"cancel_reason"?: string | null,"created_at"?: string,"display_no"?: number | null,"estimated_ready_at"?: string | null,"order_date"?: string | null,"order_id"?: string,"order_status"?: string | null,"payment_key"?: string | null,"payment_status"?: string,"total_amount"?: number,"user_id"?: string | null
                   }
                   Relationships: [
-
+                    
                   ]
                 },"payment_attempts": {
                   Row: {
@@ -233,7 +233,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "health_check":
+            "begin_payment_confirmation":
+{ Args: { "p_amount": number,"p_order_id": string,"p_payment_key": string }; Returns: Json
+                           },
+"create_order":
+{ Args: { "p_expires_at": string,"p_items": Json,"p_order_id": string,"p_token_hash": string,"p_total_amount": number }; Returns: Json
+                           },
+"finalize_payment_confirmation":
+{ Args: { "p_order_id": string,"p_paid": boolean,"p_payment_key": string }; Returns: Json
+                           },
+"health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
@@ -354,7 +363,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-
+            
           }
         }
 } as const
