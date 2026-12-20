@@ -58,6 +58,18 @@ export function CartScreen() {
           title="장바구니가 비어 있어요"
           action={<Link href="/">메뉴 보기</Link>}
         />
+      ) : cart.menuStatus === "loading" ? (
+        <StatePanel variant="loading" title="메뉴 정보를 불러오는 중" />
+      ) : cart.menuStatus !== "success" ? (
+        <StatePanel
+          variant="error"
+          title="메뉴 정보를 불러오지 못했습니다"
+          action={
+            <button type="button" onClick={() => void cart.refreshMenus()}>
+              다시 시도
+            </button>
+          }
+        />
       ) : (
         <>
           <ul className={styles.items}>

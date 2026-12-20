@@ -1,8 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReactNode } from "react";
-import type { MenuItem } from "@/modules/menu";
+import { getCustomerMenu } from "@/modules/menu";
+import type { MenuItem, MenuLoadState } from "@/modules/menu";
 import { buildCheckoutPort } from "./checkoutPort";
 import { createCartStore } from "./cartStore";
 import type { CheckoutPort } from "./cartStore";
@@ -14,24 +22,28 @@ export type CustomerState =
 
 type Props = {
   children: ReactNode;
-  menus: readonly MenuItem[] | null;
-  dataSource?: "fixture" | "api";
   customer?: CustomerState;
   loyaltyEnabled?: boolean;
   checkout?: CheckoutPort;
   paymentMode?: "fake" | "toss";
   tossClientKey?: string | null;
 };
-type ContextValue = Omit<Props, "children" | "checkout"> & {
+type ContextValue = {
   store: ReturnType<typeof createCartStore>;
   checkout: CheckoutPort;
+  menus: readonly MenuItem[] | null;
+  menuStatus: MenuLoadState;
+  refreshMenus: () => Promise<void>;
+  dataSource: "api";
+  customer: CustomerState;
+  loyaltyEnabled: boolean;
+  paymentMode: "fake" | "toss";
+  tossClientKey: string | null;
 };
 const CartContext = createContext<ContextValue | null>(null);
 
 export function CartProvider({
   children,
-  menus,
-  dataSource,
   customer = { kind: "unknown" },
   loyaltyEnabled = false,
   checkout: incomingCheckout,
@@ -39,9 +51,43 @@ export function CartProvider({
   tossClientKey = null,
 }: Props) {
   const storageKey =
-    dataSource === "fixture" ? "coffee-king:cart:fixture:v1" : "coffee-king:cart:v1";
+    process.env.NODE_ENV === "development" ? "coffee-king:cart:fixture:v1" : "coffee-king:cart:v1";
   const [store] = useState(() => createCartStore(storageKey, () => window.localStorage));
   const [checkout] = useState(() => incomingCheckout ?? buildCheckoutPort());
+  const [menus, setMenus] = useState<readonly MenuItem[] | null>(null);
+  const [menuStatus, setMenuStatus] = useState<MenuLoadState>("loading");
+  const loadMenus = useCallback(async () => {
+    const result = await getCustomerMenu();
+    if (!result.ok) {
+      setMenus([]);
+      setMenuStatus("error");
+      return;
+    }
+    setMenus(result.data.menus);
+    setMenuStatus("success");
+  }, []);
+  const refreshMenus = useCallback(async () => {
+    setMenuStatus("loading");
+    await loadMenus();
+  }, [loadMenus]);
+
+  useEffect(() => {
+    let active = true;
+    void getCustomerMenu().then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setMenus([]);
+        setMenuStatus("error");
+        return;
+      }
+      setMenus(result.data.menus);
+      setMenuStatus("success");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     store.load();
     const onStorage = (event: StorageEvent) => {
@@ -56,7 +102,9 @@ export function CartProvider({
       value={{
         store,
         menus,
-        dataSource,
+        menuStatus,
+        refreshMenus,
+        dataSource: "api",
         customer,
         loyaltyEnabled,
         checkout,
