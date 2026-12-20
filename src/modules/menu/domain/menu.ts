@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type MenuOptionSelection = "single" | "multiple";
 
 export interface MenuOption {
@@ -24,6 +26,39 @@ export interface MenuItem {
 }
 
 export type MenuLoadState = "loading" | "empty" | "error" | "success";
+
+export const menuListResponseSchema = z
+  .object({
+    menus: z.array(
+      z
+        .object({
+          id: z.string().min(1),
+          name: z.string(),
+          description: z.string(),
+          price: z.number().int().positive(),
+          imageUrl: z.string().nullable(),
+          soldOut: z.boolean(),
+          optionGroups: z.array(
+            z.object({
+              id: z.string().min(1),
+              title: z.string(),
+              selection: z.enum(["single", "multiple"]),
+              options: z.array(
+                z.object({
+                  id: z.string().min(1),
+                  label: z.string(),
+                  price: z.number().int().nonnegative(),
+                }),
+              ),
+            }),
+          ),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+
+export type MenuListResponse = z.infer<typeof menuListResponseSchema>;
 
 export type SelectedOptions = Readonly<Record<string, readonly string[]>>;
 

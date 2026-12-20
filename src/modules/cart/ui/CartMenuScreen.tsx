@@ -29,7 +29,8 @@ export function CartMenuScreen() {
         menus={cart.menus ?? []}
         dataSource={cart.dataSource}
         loyaltyEnabled={cart.loyaltyEnabled}
-        status={cart.menus ? "success" : "error"}
+        status={cart.menuStatus}
+        onRetry={() => void cart.refreshMenus()}
         cartReady={cart.ready && !cart.submitting && !cart.submitted}
         onAdd={(menu, selections, quantity) =>
           cart.store.add({
