@@ -1,6 +1,12 @@
 import "server-only";
 
 export {
+  advanceOrderRequestSchema,
+  type AdminBoardResponse,
+  type AdvanceOrderRequest,
+  type OrderStatusResponse,
+} from "./domain/board";
+export {
   loginRequestSchema,
   logoutRequestSchema,
   type LoginRequest,
@@ -17,3 +23,13 @@ export {
   type AuthErrorInfo,
   type AuthUserResult,
 } from "./server/auth";
+export {
+  advanceAdminOrderStatus,
+  createAdminBoardDeps,
+  extractOptionLabels,
+  getAdminBoardOrders,
+  orderIdParamSchema,
+  type AdminBoardDeps,
+  type RawBoardOrderRow,
+  type RawOrderItemRow,
+} from "./server/board";

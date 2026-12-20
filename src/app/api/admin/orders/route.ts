@@ -1,6 +1,21 @@
-// TODO(P0-14): 관리자 주문판 조회 구현 전 스텁(docs/04-api-contract.md)
-// TODO(P0-15): 새 주문 소리 알림, 미접수 건수 강조, 화면 꺼짐 방지 구현 전 스텁(docs/04-api-contract.md)
-import { errorResponse } from "@/shared/server/http/respond";
+import {
+  applySetCookies,
+  createAdminAuthDeps,
+  createAdminBoardDeps,
+  getAdminBoardOrders,
+  requireAdmin,
+} from "@/modules/admin-orders/server";
+import { errorResponse, successResponse } from "@/shared/server/http/respond";
 import { withErrorHandling } from "@/shared/server/http/withErrorHandling";
 
-export const GET = withErrorHandling(() => errorResponse("NOT_IMPLEMENTED", "P0-14,P0-15"));
+async function handler(request: Request): Promise<Response> {
+  const auth = await requireAdmin(request.headers.get("cookie") ?? "", createAdminAuthDeps());
+  if (!auth.ok) {
+    return errorResponse(auth.error.code, auth.error.message);
+  }
+
+  const board = await getAdminBoardOrders(createAdminBoardDeps());
+  return applySetCookies(successResponse(board), auth.data.setCookies);
+}
+
+export const GET = withErrorHandling(handler);
