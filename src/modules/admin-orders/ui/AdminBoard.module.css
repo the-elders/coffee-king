@@ -20,6 +20,7 @@
 
 .logout,
 .action,
+.recheck,
 .wait select {
   min-height: 44px;
   border: 1px solid var(--ck-border);
@@ -53,13 +54,15 @@
 }
 
 .columns h2,
-.cancelling h2 {
+.cancelling h2,
+.confirming h2 {
   margin: 0 0 8px;
   font-size: 16px;
 }
 
 .columns h2 span,
-.cancelling h2 span {
+.cancelling h2 span,
+.confirming h2 span {
   color: var(--ck-primary);
 }
 
@@ -89,6 +92,11 @@
 
 .number {
   font-size: 28px;
+}
+
+.confirmingLabel {
+  color: var(--ck-error);
+  font-size: 18px;
 }
 
 .elapsed,
@@ -134,7 +142,15 @@
   font-weight: 700;
 }
 
+.recheck {
+  border-color: var(--ck-error);
+  background: var(--ck-surface);
+  color: var(--ck-error);
+  font-weight: 700;
+}
+
 .action:disabled,
+.recheck:disabled,
 .logout:disabled {
   border-color: var(--ck-border);
   background: var(--ck-disabled-background);
@@ -144,6 +160,7 @@
 
 .logout:focus-visible,
 .action:focus-visible,
+.recheck:focus-visible,
 .wait select:focus-visible {
   outline: 2px solid var(--ck-primary);
   outline-offset: 2px;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { advanceOrder, logInAdmin, loginErrorMessage } from "./adminApi";
+import { advanceOrder, logInAdmin, loginErrorMessage, recheckOrder } from "./adminApi";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -64,5 +64,17 @@ describe("관리자 API 호출 (P0-13, P0-14)", () => {
     stubFetch(200, { data });
     const result = await advanceOrder("a/b", { status: "READY" });
     expect(result).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
+  });
+
+  it("재확인은 guard 헤더와 빈 본문으로 /api/admin/orders/[orderId]/recheck를 부른다 (P0-07)", async () => {
+    const fetchMock = stubFetch(200, { data: { paymentStatus: "PAID", orderNumber: "001" } });
+    const result = await recheckOrder("a/b");
+    expect(result).toEqual({ ok: true, data: { paymentStatus: "PAID", orderNumber: "001" } });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/orders/a%2Fb/recheck");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-coffee-king": "1" },
+      body: "{}",
+    });
   });
 });

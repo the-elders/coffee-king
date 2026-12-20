@@ -21,6 +21,7 @@ import {
   type AdvanceTarget,
   type BoardOrder,
   type BoardStatus,
+  type ConfirmingOrder,
   type OrderStatusResponse,
 } from "../domain/board";
 
@@ -59,6 +60,7 @@ export interface RawOrderItemRow {
 
 export interface AdminBoardDeps {
   listActiveOrders(): Promise<RawBoardOrderRow[]>;
+  listConfirmingOrders(): Promise<RawBoardOrderRow[]>;
   listItemsForOrders(orderIds: readonly string[]): Promise<RawOrderItemRow[]>;
   updateOrderStatus(args: {
     orderId: string;
@@ -136,6 +138,22 @@ export function createAdminBoardDeps(): AdminBoardDeps {
       if (error) {
         throw new AppException("INTERNAL_ERROR", undefined, {
           cause: new Error(error.code ?? "board_read_failed"),
+        });
+      }
+      return (data ?? []) as RawBoardOrderRow[];
+    },
+
+    async listConfirmingOrders() {
+      const adminClient = getSupabaseAdminClient();
+      const { data, error } = await adminClient
+        .from("orders")
+        .select(ORDER_SELECT)
+        .eq("payment_status", "CONFIRMING")
+        .order("created_at", { ascending: true })
+        .order("order_id", { ascending: true });
+      if (error) {
+        throw new AppException("INTERNAL_ERROR", undefined, {
+          cause: new Error(error.code ?? "board_confirming_read_failed"),
         });
       }
       return (data ?? []) as RawBoardOrderRow[];
@@ -222,12 +240,19 @@ export function createAdminBoardDeps(): AdminBoardDeps {
 }
 
 export async function getAdminBoardOrders(deps: AdminBoardDeps): Promise<AdminBoardResponse> {
-  const rows = await deps.listActiveOrders();
-  if (rows.length === 0) {
-    return { orders: [] };
+  const [activeRows, confirmingRows] = await Promise.all([
+    deps.listActiveOrders(),
+    deps.listConfirmingOrders(),
+  ]);
+  if (activeRows.length === 0 && confirmingRows.length === 0) {
+    return { orders: [], confirmingOrders: [] };
   }
 
-  const items = await deps.listItemsForOrders(rows.map((row) => row.order_id));
+  const allOrderIds = [
+    ...activeRows.map((row) => row.order_id),
+    ...confirmingRows.map((row) => row.order_id),
+  ];
+  const items = await deps.listItemsForOrders(allOrderIds);
   const itemsByOrder = new Map<string, BoardOrder["items"]>();
   for (const item of items) {
     const list = itemsByOrder.get(item.order_ref) ?? [];
@@ -239,7 +264,7 @@ export async function getAdminBoardOrders(deps: AdminBoardDeps): Promise<AdminBo
     itemsByOrder.set(item.order_ref, list);
   }
 
-  const orders: BoardOrder[] = rows.map((row) => {
+  const orders: BoardOrder[] = activeRows.map((row) => {
     if (row.display_no === null || row.display_no <= 0 || !isBoardStatus(row.order_status)) {
       throw new AppException("INTERNAL_ERROR", undefined, {
         cause: new Error("invalid_board_order_row"),
@@ -255,7 +280,21 @@ export async function getAdminBoardOrders(deps: AdminBoardDeps): Promise<AdminBo
     };
   });
 
-  return { orders };
+  const confirmingOrders: ConfirmingOrder[] = confirmingRows.map((row) => {
+    if (row.payment_status !== "CONFIRMING" || row.total_amount <= 0) {
+      throw new AppException("INTERNAL_ERROR", undefined, {
+        cause: new Error("invalid_confirming_order_row"),
+      });
+    }
+    return {
+      orderId: row.order_id,
+      totalAmount: row.total_amount,
+      createdAt: toIsoTimestamp(row.created_at),
+      items: itemsByOrder.get(row.order_id) ?? [],
+    };
+  });
+
+  return { orders, confirmingOrders };
 }
 
 export async function advanceAdminOrderStatus(

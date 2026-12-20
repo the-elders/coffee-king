@@ -11,10 +11,13 @@ import {
   formatDisplayNo,
   formatElapsed,
   ordersIn,
+  sortConfirmingOrders,
   type AdvanceOrderRequest,
   type AdvanceTarget,
   type BoardOrder,
+  type ConfirmingOrder,
 } from "../domain/board";
+import { formatKrw } from "../domain/history";
 import type { BoardState } from "./boardStore";
 import styles from "./AdminBoard.module.css";
 
@@ -25,6 +28,7 @@ export interface AdminBoardViewProps {
   loggingOut: boolean;
   onRetry: () => void;
   onAdvance: (orderId: string, request: AdvanceOrderRequest) => void;
+  onRecheck?: (orderId: string) => void;
   onLogout: () => void;
   soundEnabled: boolean;
   soundError: boolean;
@@ -44,9 +48,10 @@ interface OrderCardProps {
   next?: { to: AdvanceTarget; label: string };
   pending: boolean;
   onAdvance: AdminBoardViewProps["onAdvance"];
+  onRecheck?: (orderId: string) => void;
 }
 
-function OrderCard({ order, now, next, pending, onAdvance }: OrderCardProps) {
+function OrderCard({ order, now, next, pending, onAdvance, onRecheck }: OrderCardProps) {
   const [minutes, setMinutes] = useState<number>(WAIT_MINUTE_CHOICES[0]);
   const number = formatDisplayNo(order.displayNo);
 
@@ -104,6 +109,56 @@ function OrderCard({ order, now, next, pending, onAdvance }: OrderCardProps) {
         >
           {pending ? "처리 중…" : next.label}
         </button>
+      ) : order.orderStatus === "CANCELLING" && onRecheck ? (
+        <button
+          type="button"
+          className={styles.recheck}
+          disabled={pending}
+          aria-label={`취소 처리 중 ${number} 재확인`}
+          onClick={() => onRecheck(order.orderId)}
+        >
+          {pending ? "확인 중…" : "재확인"}
+        </button>
+      ) : null}
+    </li>
+  );
+}
+
+interface ConfirmingCardProps {
+  order: ConfirmingOrder;
+  now: number;
+  pending: boolean;
+  onRecheck?: (orderId: string) => void;
+}
+
+function ConfirmingCard({ order, now, pending, onRecheck }: ConfirmingCardProps) {
+  return (
+    <li className={styles.card} data-status="CONFIRMING">
+      <div className={styles.cardHead}>
+        <strong className={styles.confirmingLabel}>번호 미발급</strong>
+        <span className={styles.elapsed}>{formatElapsed(order.createdAt, now)}</span>
+      </div>
+      <p className={styles.estimate}>결제 승인 확인 중 · {formatKrw(order.totalAmount)}</p>
+      <ul className={styles.items}>
+        {order.items.map((item, index) => (
+          <li key={index}>
+            <span>
+              {item.menuName} × {item.quantity}
+            </span>
+            {item.options.length > 0 ? <small>{item.options.join(", ")}</small> : null}
+          </li>
+        ))}
+      </ul>
+      {onRecheck ? (
+        <button
+          type="button"
+          className={styles.recheck}
+          disabled={pending}
+          aria-label={`결제 승인 확인 중 ${order.orderId} 재확인`}
+          onClick={() => onRecheck(order.orderId)}
+        >
+          {pending ? "확인 중…" : "재확인"}
+        </button>
       ) : null}
     </li>
   );
@@ -116,6 +171,7 @@ export function AdminBoardView({
   loggingOut,
   onRetry,
   onAdvance,
+  onRecheck,
   onLogout,
   soundEnabled,
   soundError,
@@ -124,8 +180,10 @@ export function AdminBoardView({
   onEnableSound,
   onRetryWakeLock,
 }: AdminBoardViewProps) {
-  const { orders, loadError, actionError, pending, retrying, lastUpdatedAt } = state;
+  const { orders, confirmingOrders, loadError, actionError, pending, retrying, lastUpdatedAt } =
+    state;
   const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
+  const confirming = sortConfirmingOrders(confirmingOrders);
   const waitingCount = orders ? ordersIn(orders, "WAITING").length : null;
 
   return (
@@ -212,33 +270,55 @@ export function AdminBoardView({
               onRetry={onRetry}
             />
           ) : null}
-          {orders.length === 0 ? (
+          {orders.length === 0 && confirming.length === 0 ? (
             <StatePanel variant="empty" title="새 주문이 없어요" />
           ) : (
-            <div className={styles.columns}>
-              {BOARD_COLUMNS.map((column) => {
-                const columnOrders = ordersIn(orders, column.status);
-                return (
-                  <section key={column.status} aria-label={column.title}>
-                    <h2>
-                      {column.title} <span>{columnOrders.length}</span>
-                    </h2>
-                    <ul className={styles.cards}>
-                      {columnOrders.map((order) => (
-                        <OrderCard
-                          key={order.orderId}
-                          order={order}
-                          now={now}
-                          next={column.next}
-                          pending={pending.has(order.orderId)}
-                          onAdvance={onAdvance}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+            <>
+              {confirming.length > 0 ? (
+                <section className={styles.confirming} aria-label="승인 확인 중">
+                  <h2>
+                    승인 확인 중 <span>{confirming.length}</span>
+                  </h2>
+                  <ul className={styles.cards}>
+                    {confirming.map((order) => (
+                      <ConfirmingCard
+                        key={order.orderId}
+                        order={order}
+                        now={now}
+                        pending={pending.has(order.orderId)}
+                        onRecheck={onRecheck}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {orders.length > 0 ? (
+                <div className={styles.columns}>
+                  {BOARD_COLUMNS.map((column) => {
+                    const columnOrders = ordersIn(orders, column.status);
+                    return (
+                      <section key={column.status} aria-label={column.title}>
+                        <h2>
+                          {column.title} <span>{columnOrders.length}</span>
+                        </h2>
+                        <ul className={styles.cards}>
+                          {columnOrders.map((order) => (
+                            <OrderCard
+                              key={order.orderId}
+                              order={order}
+                              now={now}
+                              next={column.next}
+                              pending={pending.has(order.orderId)}
+                              onAdvance={onAdvance}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </>
           )}
           {cancelling.length > 0 ? (
             <section className={styles.cancelling} aria-label="취소 처리 중">
@@ -251,8 +331,9 @@ export function AdminBoardView({
                     key={order.orderId}
                     order={order}
                     now={now}
-                    pending={false}
+                    pending={pending.has(order.orderId)}
                     onAdvance={onAdvance}
+                    onRecheck={onRecheck}
                   />
                 ))}
               </ul>

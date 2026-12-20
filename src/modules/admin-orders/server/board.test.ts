@@ -50,6 +50,7 @@ const SAMPLE_ITEMS: RawOrderItemRow[] = [
 function makeFakeDeps(overrides: Partial<AdminBoardDeps> = {}): AdminBoardDeps {
   return {
     listActiveOrders: vi.fn().mockResolvedValue([SAMPLE_ORDER]),
+    listConfirmingOrders: vi.fn().mockResolvedValue([]),
     listItemsForOrders: vi.fn().mockResolvedValue(SAMPLE_ITEMS),
     updateOrderStatus: vi.fn().mockResolvedValue({
       ...SAMPLE_ORDER,
@@ -97,7 +98,7 @@ describe("관리자 주문판 서버 모듈 (P0-14, P0-15)", () => {
     it("진행 중 주문이 없으면 항목 조회 없이 빈 배열을 돌려준다", async () => {
       const deps = makeFakeDeps({ listActiveOrders: vi.fn().mockResolvedValue([]) });
       const result = await getAdminBoardOrders(deps);
-      expect(result).toEqual({ orders: [] });
+      expect(result).toEqual({ orders: [], confirmingOrders: [] });
       expect(deps.listItemsForOrders).not.toHaveBeenCalled();
     });
 
@@ -120,6 +121,48 @@ describe("관리자 주문판 서버 모듈 (P0-14, P0-15)", () => {
                 options: ["샷 추가"],
               },
             ],
+          },
+        ],
+        confirmingOrders: [],
+      });
+    });
+
+    it("결제 승인 확인 중(CONFIRMING) 주문은 주문번호 없이 confirmingOrders로 돌려준다 (P0-07)", async () => {
+      const confirmingRow: RawBoardOrderRow = {
+        order_id: "ord_confirming_1",
+        display_no: null,
+        order_status: null,
+        payment_status: "CONFIRMING",
+        total_amount: 3500,
+        created_at: "2026-12-20T09:48:00+00:00",
+        estimated_ready_at: null,
+      };
+      const confirmingItems: RawOrderItemRow[] = [
+        {
+          order_ref: "ord_confirming_1",
+          menu_name: "말차라떼",
+          quantity: 1,
+          unit_price: 3500,
+          subtotal: 3500,
+          options: [],
+        },
+      ];
+      const deps = makeFakeDeps({
+        listActiveOrders: vi.fn().mockResolvedValue([]),
+        listConfirmingOrders: vi.fn().mockResolvedValue([confirmingRow]),
+        listItemsForOrders: vi.fn().mockResolvedValue(confirmingItems),
+      });
+
+      const result = await getAdminBoardOrders(deps);
+      expect(adminBoardResponseSchema.safeParse(result).success).toBe(true);
+      expect(result).toEqual({
+        orders: [],
+        confirmingOrders: [
+          {
+            orderId: "ord_confirming_1",
+            totalAmount: 3500,
+            createdAt: "2026-12-20T09:48:00.000Z",
+            items: [{ menuName: "말차라떼", quantity: 1, options: [] }],
           },
         ],
       });
@@ -252,6 +295,28 @@ describe("관리자 주문판 서버 모듈 (P0-14, P0-15)", () => {
 
       secondOrder.mockResolvedValueOnce({ data: null, error: { code: "08006" } });
       await expect(deps.listActiveOrders()).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
+    });
+
+    it("listConfirmingOrders는 CONFIRMING 상태 주문만 조회하고 DB 오류를 INTERNAL_ERROR로 바꾼다", async () => {
+      const confirmingRow: RawBoardOrderRow = {
+        ...SAMPLE_ORDER,
+        order_id: "ord_confirming_1",
+        display_no: null,
+        order_status: null,
+        payment_status: "CONFIRMING",
+      };
+      const secondOrder = vi.fn().mockResolvedValue({ data: [confirmingRow], error: null });
+      const firstOrder = vi.fn().mockReturnValue({ order: secondOrder });
+      const eq = vi.fn().mockReturnValue({ order: firstOrder });
+      const select = vi.fn().mockReturnValue({ eq });
+      getSupabaseAdminClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+
+      const deps = createAdminBoardDeps();
+      await expect(deps.listConfirmingOrders()).resolves.toEqual([confirmingRow]);
+      expect(eq).toHaveBeenCalledWith("payment_status", "CONFIRMING");
+
+      secondOrder.mockResolvedValueOnce({ data: null, error: { code: "08006" } });
+      await expect(deps.listConfirmingOrders()).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
     });
 
     it("listItemsForOrders는 빈 배열이면 DB를 부르지 않고, DB 오류는 INTERNAL_ERROR를 던진다", async () => {
