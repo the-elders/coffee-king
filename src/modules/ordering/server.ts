@@ -4,6 +4,13 @@ import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "@/shared/server/supabase/adminClient";
 import type { Database, Json } from "@/shared/server/supabase/database.types";
+import type { OrderStatus, PaymentStatus } from "@/shared/domain/status";
+import {
+  getOrderStatus as readOrderStatus,
+  type OrderStatusDb,
+  type OrderStatusItem,
+  type OrderStatusRecord,
+} from "./server/orderStatus";
 import { createOrderRequestSchema, type CreateOrderRequest } from "./domain/order";
 import type { CatalogReader, ServerCatalogMenu } from "./server/catalog";
 import {
@@ -15,7 +22,78 @@ import {
 } from "./server/createOrder";
 
 export { createOrder, createOrderRequestSchema };
-export type { CatalogReader, CreateOrderDeps, CreateOrderRequest, CreateOrderResult, PersistLine };
+export type {
+  CatalogReader,
+  CreateOrderDeps,
+  CreateOrderRequest,
+  CreateOrderResult,
+  OrderStatusRecord,
+  PersistLine,
+};
+
+export function createOrderStatusDb(): OrderStatusDb {
+  const client = getSupabaseAdminClient() as SupabaseClient<Database>;
+  return {
+    async readGuestToken(orderId) {
+      const { data, error } = await client
+        .from("guest_order_tokens")
+        .select("token_hash, expires_at")
+        .eq("order_ref", orderId)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? { tokenHash: data.token_hash, expiresAt: data.expires_at } : null;
+    },
+    async readOrder(orderId) {
+      const { data: row, error } = await client
+        .from("orders")
+        .select(
+          "order_id, payment_status, order_status, display_no, total_amount, created_at, estimated_ready_at",
+        )
+        .eq("order_id", orderId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!row) return null;
+
+      const { data: itemRows, error: itemsError } = await client
+        .from("order_items")
+        .select("menu_name, quantity, unit_price, subtotal, options")
+        .eq("order_ref", orderId)
+        .order("created_at", { ascending: true });
+      if (itemsError) throw itemsError;
+
+      const items: OrderStatusItem[] = (itemRows ?? []).map((item) => ({
+        menuName: item.menu_name,
+        quantity: item.quantity,
+        unitPrice: item.unit_price,
+        subtotal: item.subtotal,
+        options: (Array.isArray(item.options) ? item.options : []).flatMap(
+          (option): OrderStatusItem["options"] => {
+            if (typeof option !== "object" || option === null || Array.isArray(option)) return [];
+            const record = option as Record<string, Json>;
+            if (typeof record.label !== "string" || typeof record.price !== "number") return [];
+            return [{ label: record.label, price: record.price }];
+          },
+        ),
+      }));
+
+      const result: OrderStatusRecord = {
+        orderId: row.order_id,
+        paymentStatus: row.payment_status as PaymentStatus,
+        orderStatus: row.order_status as OrderStatus | null,
+        displayNo: row.display_no,
+        totalAmount: row.total_amount,
+        createdAt: row.created_at,
+        estimatedReadyAt: row.estimated_ready_at,
+        items,
+      };
+      return result;
+    },
+  };
+}
+
+export async function getOrderStatus(orderId: string, cookieHeader: string | null) {
+  return readOrderStatus(orderId, cookieHeader, createOrderStatusDb());
+}
 
 export function createCatalogReader(): CatalogReader {
   const client = getSupabaseAdminClient() as SupabaseClient<Database>;
