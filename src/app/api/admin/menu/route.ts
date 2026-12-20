@@ -1,5 +1,21 @@
-// TODO(P0-16): 관리자 메뉴 조회 구현 전 스텁(docs/04-api-contract.md)
-import { errorResponse } from "@/shared/server/http/respond";
+import {
+  applySetCookies,
+  createAdminAuthDeps,
+  createAdminMenuDeps,
+  getAdminMenuList,
+  requireAdmin,
+} from "@/modules/admin-orders/server";
+import { errorResponse, successResponse } from "@/shared/server/http/respond";
 import { withErrorHandling } from "@/shared/server/http/withErrorHandling";
 
-export const GET = withErrorHandling(() => errorResponse("NOT_IMPLEMENTED", "P0-16"));
+async function handler(request: Request): Promise<Response> {
+  const auth = await requireAdmin(request.headers.get("cookie") ?? "", createAdminAuthDeps());
+  if (!auth.ok) {
+    return errorResponse(auth.error.code, auth.error.message);
+  }
+
+  const menuList = await getAdminMenuList(createAdminMenuDeps());
+  return applySetCookies(successResponse(menuList), auth.data.setCookies);
+}
+
+export const GET = withErrorHandling(handler);
