@@ -2,7 +2,7 @@ import { addCartEntry, cartKey, changeCartQuantity, readCart, writeCart } from "
 import type { CartEntry } from "../domain/cart";
 
 export type CheckoutResult =
-  | { ok: true }
+  | { ok: true; orderId: string; amount: number }
   | { ok: false; reason: "sold-out"; menuId: string }
   | { ok: false; reason: "unavailable" | "unauthenticated" | "failed" | "uncertain" };
 

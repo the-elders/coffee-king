@@ -3,6 +3,23 @@ import { apiFetch } from "@/shared/domain/apiFetch";
 import type { ErrorCode } from "@/shared/domain/errors";
 import { mutationHeaders } from "@/shared/domain/mutation";
 
+const createOrderResponseSchema = z.object({
+  orderId: z.string(),
+  amount: z.number(),
+});
+
+export type CreateOrderRequestItem = { menuId: string; quantity: number; optionIds: string[] };
+export type CreateOrderResponse = z.infer<typeof createOrderResponseSchema>;
+
+export function createOrder(items: CreateOrderRequestItem[]) {
+  return apiFetch<CreateOrderResponse>("/api/orders", createOrderResponseSchema, {
+    method: "POST",
+    headers: mutationHeaders(),
+    body: JSON.stringify({ items }),
+    fallback: "INTERNAL_ERROR",
+  });
+}
+
 export type PaymentCallback = {
   orderId: string;
   paymentKey: string;

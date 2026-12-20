@@ -42,10 +42,11 @@ describe("cart store", () => {
     const store = createCartStore("cart", () => storage);
     store.load();
     store.add(item);
-    let resolveRequest: ((result: { ok: true }) => void) | undefined;
+    let resolveRequest:
+      ((result: { ok: true; orderId: string; amount: number }) => void) | undefined;
     const request = vi.fn(
       () =>
-        new Promise<{ ok: true }>((resolve) => {
+        new Promise<{ ok: true; orderId: string; amount: number }>((resolve) => {
           resolveRequest = resolve;
         }),
     );
@@ -55,7 +56,7 @@ describe("cart store", () => {
 
     expect(request).toHaveBeenCalledTimes(1);
     expect(store.getSnapshot().submitting).toBe(true);
-    resolveRequest?.({ ok: true });
+    resolveRequest?.({ ok: true, orderId: "order-123", amount: 4500 });
     await first;
     await second;
     expect(store.getSnapshot().submitted).toBe(true);
