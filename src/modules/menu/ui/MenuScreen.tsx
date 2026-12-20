@@ -23,6 +23,7 @@ export interface MenuScreenProps {
   onAdd?: (menu: MenuItem, selections: SelectedOptions, quantity: number) => boolean;
   cartBar?: ReactNode;
   cartReady?: boolean;
+  loyaltyEnabled?: boolean;
 }
 
 const formatPrice = (price: number) => `${new Intl.NumberFormat("ko-KR").format(price)}원`;
@@ -149,6 +150,7 @@ export function MenuScreen({
   onAdd,
   cartBar,
   cartReady = false,
+  loyaltyEnabled = false,
 }: MenuScreenProps) {
   const [selectedMenuId, setSelectedMenuId] = useState<string | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<SelectedOptions>({});
@@ -192,9 +194,16 @@ export function MenuScreen({
         <PageHeader
           title="메뉴"
           rightSlot={
-            <Link className={styles.ordersLink} href="/orders">
-              내 주문
-            </Link>
+            <nav className={styles.headerLinks} aria-label="고객 메뉴">
+              <Link className={styles.ordersLink} href="/orders">
+                내 주문
+              </Link>
+              {loyaltyEnabled ? (
+                <Link className={styles.ordersLink} href="/member">
+                  회원
+                </Link>
+              ) : null}
+            </nav>
           }
         />
         <div className={styles.introduction}>

@@ -19,6 +19,12 @@
   text-decoration: none;
 }
 
+.headerLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .introduction {
   padding: 20px 4px 16px;
 }

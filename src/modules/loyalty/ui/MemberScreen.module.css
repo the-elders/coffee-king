@@ -1,0 +1,191 @@
+.page {
+  width: min(100%, 512px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+
+.content {
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.muted,
+.description {
+  margin: 0;
+  color: var(--ck-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stampCount {
+  color: var(--ck-primary-strong);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.stampGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stamp {
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+  border: 1px solid var(--ck-border);
+  border-radius: 14px;
+  background: var(--ck-background);
+  color: var(--ck-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stamp[data-filled="true"] {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary-soft);
+  color: var(--ck-primary-strong);
+}
+
+.couponList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coupon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+}
+
+.couponStatus {
+  flex: 0 0 auto;
+  color: var(--ck-primary-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  color: var(--ck-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.primaryButton,
+.secondaryButton,
+.textLink {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--ck-primary);
+  border-radius: 14px;
+  background: var(--ck-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primaryButton:disabled {
+  border-color: var(--ck-disabled-background);
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.secondaryButton,
+.textLink {
+  border-color: var(--ck-border);
+  background: var(--ck-surface);
+  color: var(--ck-primary-strong);
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.modeButton {
+  min-height: 44px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-muted);
+  font: inherit;
+  font-weight: 700;
+}
+
+.modeButton[aria-pressed="true"] {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary-soft);
+  color: var(--ck-primary-strong);
+}
+
+.errorText {
+  margin: 0;
+  color: var(--ck-error);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice {
+  margin: 0;
+  color: var(--ck-primary-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 3px;
+}
