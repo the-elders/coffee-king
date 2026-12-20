@@ -9,6 +9,7 @@ import {
   type AdvanceOrderRequest,
   type OrderStatusResponse,
 } from "../domain/board";
+import { adminMenuListSchema, soldOutResponseSchema } from "../domain/soldOut";
 import { loginRequestSchema, sessionResponseSchema, type LoginRequest } from "../domain/session";
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -72,4 +73,25 @@ export function loginErrorMessage(code: ErrorCode): string {
 
 export function isAdminSessionError(code: ErrorCode): boolean {
   return code === "UNAUTHENTICATED" || code === "FORBIDDEN";
+}
+
+export function getAdminMenus() {
+  return apiFetch("/api/admin/menu", adminMenuListSchema, privateRequest());
+}
+
+export async function setSoldOut(menuId: string, soldOut: boolean) {
+  const result = await apiFetch(
+    `/api/admin/menu/${encodeURIComponent(menuId)}`,
+    soldOutResponseSchema,
+    {
+      ...privateRequest(),
+      method: "PATCH",
+      headers: mutationHeaders(),
+      body: JSON.stringify({ soldOut }),
+    },
+  );
+  if (result.ok && (result.data.id !== menuId || result.data.soldOut !== soldOut)) {
+    return { ok: false as const, error: { code: "INTERNAL_ERROR" as const } };
+  }
+  return result;
 }

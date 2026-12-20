@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { getErrorMessage, type ErrorCode } from "@/shared/domain/errors";
 import { StatePanel, SyncBanner } from "@/shared/ui";
 import tokens from "@/shared/ui/customerTokens.module.css";
@@ -118,6 +119,7 @@ export function AdminBoardView({
     <main className={`${tokens.tokens} ${styles.page}`}>
       <header className={styles.header}>
         <h1>주문판</h1>
+        <Link href="/admin/sold-out">품절 관리</Link>
         <button type="button" className={styles.logout} onClick={onLogout} disabled={loggingOut}>
           로그아웃
         </button>

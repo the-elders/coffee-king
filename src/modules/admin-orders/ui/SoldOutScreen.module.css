@@ -1,0 +1,70 @@
+.page {
+  min-height: 100dvh;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.header a {
+  color: var(--ck-primary);
+}
+.list {
+  display: grid;
+  gap: 8px;
+  max-width: 760px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+}
+.item div {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.status {
+  color: var(--ck-primary);
+  font-size: 14px;
+}
+.status[data-sold-out="true"] {
+  color: var(--ck-error);
+}
+.item button {
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  cursor: pointer;
+}
+.item button:disabled {
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+.item button:focus-visible,
+.header a:focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 2px;
+}
