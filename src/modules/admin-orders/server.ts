@@ -13,6 +13,12 @@ export {
   type LogoutRequest,
 } from "./domain/session";
 export {
+  menuIdParamSchema,
+  setSoldOutRequestSchema,
+  type SetSoldOutRequest,
+  type SetSoldOutResponse,
+} from "./domain/soldOut";
+export {
   applySetCookies,
   createAdminAuthDeps,
   loginAdmin,
@@ -33,3 +39,12 @@ export {
   type RawBoardOrderRow,
   type RawOrderItemRow,
 } from "./server/board";
+export {
+  createAdminMenuDeps,
+  getAdminMenuList,
+  setAdminMenuSoldOut,
+  type AdminMenuDeps,
+  type AdminMenuListItem,
+  type AdminMenuListPayload,
+  type RawAdminMenuRow,
+} from "./server/soldOut";
