@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ERROR_MESSAGES } from "@/shared/domain/errors";
+import { getErrorMessage } from "@/shared/domain/errors";
 import type { ErrorCode } from "@/shared/domain/errors";
 import { PageHeader, StatePanel } from "@/shared/ui";
 import tokens from "@/shared/ui/customerTokens.module.css";
@@ -118,7 +118,7 @@ export function MemberScreen() {
           <StatePanel
             variant="error"
             title="회원 정보를 불러오지 못했어요"
-            description={ERROR_MESSAGES[loadError]}
+            description={getErrorMessage(loadError)}
             action={
               <button
                 type="button"
@@ -171,7 +171,7 @@ export function MemberScreen() {
             </section>
             {formError ? (
               <p className={styles.errorText} role="alert">
-                {ERROR_MESSAGES[formError]}
+                {getErrorMessage(formError)}
               </p>
             ) : null}
             {formNotice ? (
@@ -255,12 +255,12 @@ export function MemberScreen() {
                 </label>
                 {loadError ? (
                   <p className={styles.errorText} role="alert">
-                    {ERROR_MESSAGES[loadError]}
+                    {getErrorMessage(loadError)}
                   </p>
                 ) : null}
                 {formError ? (
                   <p className={styles.errorText} role="alert">
-                    {ERROR_MESSAGES[formError]}
+                    {getErrorMessage(formError)}
                   </p>
                 ) : null}
                 {formNotice ? (

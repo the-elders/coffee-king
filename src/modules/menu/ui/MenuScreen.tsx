@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { getErrorMessage } from "@/shared/domain/errors";
 import tokens from "@/shared/ui/customerTokens.module.css";
 import { BottomActionBar, PageHeader, QuantityControl, StatePanel } from "@/shared/ui";
 import {
@@ -53,7 +54,7 @@ function MenuStatePanel({
     },
     error: {
       title: "메뉴를 불러오지 못했어요",
-      description: "잠시 후 다시 시도해 주세요.",
+      description: getErrorMessage("INTERNAL_ERROR"),
     },
   }[variant];
 

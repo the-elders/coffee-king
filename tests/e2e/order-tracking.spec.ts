@@ -105,3 +105,19 @@ test("조회 토큰 만료 후 주문 정보를 숨기고 polling을 중단한�
   await page.waitForTimeout(5200);
   expect(detailCalls).toBe(1);
 });
+
+test("알 수 없는 서버 오류는 공통 안내로 표시하고 서버 상세를 숨긴다", async ({ page }) => {
+  await page.route("**/api/orders", async (route) => {
+    await fulfillJson(route, 500, {
+      error: { code: "DB_STACK_TRACE", message: "private database details" },
+    });
+  });
+
+  await page.goto("/orders");
+
+  await expect(
+    page.getByText("일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요."),
+  ).toBeVisible();
+  await expect(page.getByText("private database details")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

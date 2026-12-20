@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ERROR_MESSAGES, type ErrorCode } from "@/shared/domain/errors";
+import { getErrorMessage, type ErrorCode } from "@/shared/domain/errors";
 import { PageHeader, StatePanel, SyncBanner } from "@/shared/ui";
 import tokens from "@/shared/ui/customerTokens.module.css";
 import { priceLabel } from "./cartView";
@@ -91,7 +91,7 @@ export function MyOrdersScreen() {
           description={
             accessExpired
               ? "메뉴에서 주문을 다시 확인하거나 매장에 문의해 주세요."
-              : ERROR_MESSAGES[error]
+              : getErrorMessage(error)
           }
           action={
             accessExpired ? (
@@ -379,7 +379,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         <StatePanel
           variant="error"
           title="주문 상태를 불러오지 못했어요"
-          description={syncError ? ERROR_MESSAGES[syncError] : undefined}
+          description={syncError ? getErrorMessage(syncError) : undefined}
           action={
             <button
               type="button"
