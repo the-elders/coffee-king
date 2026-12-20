@@ -4,3 +4,4 @@ export { adminBoardResponseSchema, advanceOrderRequestSchema } from "./domain/bo
 export type { AdminBoardResponse, AdvanceOrderRequest } from "./domain/board";
 export { loginRequestSchema, sessionResponseSchema } from "./domain/session";
 export type { LoginRequest } from "./domain/session";
+export { SoldOutScreen } from "./ui/SoldOutScreen";
