@@ -26,6 +26,12 @@ export interface AdminBoardViewProps {
   onRetry: () => void;
   onAdvance: (orderId: string, request: AdvanceOrderRequest) => void;
   onLogout: () => void;
+  soundEnabled: boolean;
+  soundError: boolean;
+  enablingSound: boolean;
+  wakeStatus: "active" | "unavailable" | "inactive";
+  onEnableSound: () => void;
+  onRetryWakeLock: () => void;
 }
 
 function formatClock(time: number) {
@@ -111,9 +117,16 @@ export function AdminBoardView({
   onRetry,
   onAdvance,
   onLogout,
+  soundEnabled,
+  soundError,
+  enablingSound,
+  wakeStatus,
+  onEnableSound,
+  onRetryWakeLock,
 }: AdminBoardViewProps) {
   const { orders, loadError, actionError, pending, retrying, lastUpdatedAt } = state;
   const cancelling = orders ? ordersIn(orders, "CANCELLING") : [];
+  const waitingCount = orders ? ordersIn(orders, "WAITING").length : null;
 
   return (
     <main className={`${tokens.tokens} ${styles.page}`}>
@@ -124,6 +137,42 @@ export function AdminBoardView({
           로그아웃
         </button>
       </header>
+      <div className={styles.notificationControls}>
+        <button
+          type="button"
+          className={styles.soundButton}
+          onClick={onEnableSound}
+          disabled={enablingSound}
+        >
+          {enablingSound ? "알림 켜는 중…" : soundEnabled ? "시험음 다시 듣기" : "알림 켜기"}
+        </button>
+        <span role="status">{soundEnabled ? "소리 알림 켜짐" : "소리 알림 꺼짐"}</span>
+      </div>
+      {soundError ? (
+        <p className={styles.alert} role="alert">
+          소리를 재생하지 못했어요. 볼륨을 확인하고 알림을 다시 켜 주세요.
+        </p>
+      ) : null}
+      {wakeStatus === "unavailable" ? (
+        <div className={styles.wakeAlert} role="status">
+          <p className={styles.alert}>
+            화면 꺼짐 방지를 사용할 수 없어요. 기기의 자동 잠금 설정을 확인해 주세요.
+          </p>
+          <button
+            type="button"
+            className={styles.soundButton}
+            onClick={onRetryWakeLock}
+            aria-label="화면 꺼짐 방지 다시 시도"
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : null}
+      {waitingCount !== null ? (
+        <p className={styles.waitingCount} aria-live="polite">
+          접수 대기 <strong>{waitingCount}건</strong>
+        </p>
+      ) : null}
       {logoutError ? (
         <p className={styles.alert} role="alert">
           로그아웃하지 못했어요. {getErrorMessage(logoutError)}
