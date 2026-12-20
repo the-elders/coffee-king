@@ -9,6 +9,16 @@
   margin: 0 auto;
 }
 
+.ordersLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--ck-primary-strong);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .introduction {
   padding: 20px 4px 16px;
 }

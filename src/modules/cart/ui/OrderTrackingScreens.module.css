@@ -1,0 +1,239 @@
+.page {
+  width: min(100%, 512px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+
+.orderList,
+.lines {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.orderCard,
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.orderCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orderCard time,
+.muted,
+.eyebrow,
+.lineCopy span,
+.lineCopy small {
+  color: var(--ck-muted);
+  font-size: 14px;
+}
+
+.orderAmount,
+.total strong {
+  color: var(--ck-primary-strong);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.status {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 999px;
+  background: #f5f3f5;
+  color: var(--ck-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.status[data-status="READY"] {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary);
+  color: #fff;
+}
+
+.status[data-status="CANCELLED"] {
+  color: var(--ck-muted);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.eyebrow {
+  margin: 0;
+}
+
+.orderNumber {
+  margin: -8px 0 0;
+  color: var(--ck-primary-strong);
+  font-size: clamp(30px, 9vw, 42px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.readyCard {
+  border-color: var(--ck-primary);
+  box-shadow: 0 0 0 3px var(--ck-primary-soft);
+}
+
+.readyNotice,
+.cancelNotice {
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ck-primary-soft);
+  color: var(--ck-primary-strong);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.eta {
+  margin: 0;
+  color: var(--ck-muted);
+}
+
+.lines {
+  margin: 0;
+}
+
+.line,
+.total {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lineCopy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lineCopy small {
+  line-height: 1.5;
+}
+
+.line > strong {
+  flex: 0 0 auto;
+}
+
+.total {
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--ck-border);
+  font-weight: 700;
+}
+
+.actionButton,
+.actionLink,
+.cancelButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid var(--ck-primary);
+  border-radius: 14px;
+  background: var(--ck-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actionButton:disabled,
+.cancelButton:disabled {
+  border-color: var(--ck-disabled-background);
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.cancelButton {
+  border-color: var(--ck-border);
+  background: var(--ck-surface);
+  color: var(--ck-primary-strong);
+}
+
+.secondaryButton {
+  border-color: var(--ck-border);
+  background: var(--ck-surface);
+  color: var(--ck-text);
+}
+
+.errorText {
+  margin: 0;
+  color: var(--ck-error);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dialogBackdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgb(23 21 23 / 48%);
+}
+
+.dialog {
+  width: min(100%, 480px);
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ck-surface);
+  box-shadow: 0 12px 40px rgb(23 21 23 / 18%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.dialog p {
+  color: var(--ck-muted);
+  line-height: 1.5;
+}
+
+.dialogActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 3px;
+}
+
+@media (min-width: 600px) {
+  .dialogBackdrop {
+    align-items: center;
+  }
+}
