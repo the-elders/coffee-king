@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANCEL_REASONS } from "./history";
 
 /** 주문판에 보이는 상태. 수령 완료·취소 완료 주문은 주문판에서 빠진다(docs/03-domain-model.md). */
 export const BOARD_STATUSES = ["WAITING", "PREPARING", "READY", "CANCELLING"] as const;
@@ -92,10 +93,15 @@ export const advanceOrderRequestSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("COMPLETED") }),
 ]);
 
+export const adminCancelOrderRequestSchema = z.object({
+  reason: z.enum(CANCEL_REASONS),
+});
+
 export type BoardOrder = z.infer<typeof boardOrderSchema>;
 export type ConfirmingOrder = z.infer<typeof confirmingOrderSchema>;
 export type AdminBoardResponse = z.infer<typeof adminBoardResponseSchema>;
 export type AdvanceOrderRequest = z.infer<typeof advanceOrderRequestSchema>;
+export type AdminCancelOrderRequest = z.infer<typeof adminCancelOrderRequestSchema>;
 export type OrderStatusResponse = z.infer<typeof orderStatusResponseSchema>;
 export type RecheckOrderResponse = z.infer<typeof recheckOrderResponseSchema>;
 

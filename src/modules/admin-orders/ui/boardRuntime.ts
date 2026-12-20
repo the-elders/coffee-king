@@ -1,5 +1,5 @@
 /** 주문판을 API·라우터·브라우저에 잇는다. 화면 없이 테스트할 수 있게 컴포넌트에서 뺐다. */
-import { advanceOrder, getAdminBoard, recheckOrder } from "./adminApi";
+import { advanceOrder, cancelAdminOrder, getAdminBoard, recheckOrder } from "./adminApi";
 import type { BoardOrder } from "../domain/board";
 import { createBoardStore } from "./boardStore";
 
@@ -14,6 +14,7 @@ export function createAdminBoardStore(
     onOrders,
     advance: advanceOrder,
     recheck: recheckOrder,
+    cancel: cancelAdminOrder,
     onSessionLost: () => router.replace("/admin/login?reason=session"),
   });
 }

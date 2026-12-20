@@ -94,6 +94,7 @@ export function AdminBoardScreen() {
       onRetry={() => void store.retry()}
       onAdvance={(orderId, request) => void store.advanceOrder(orderId, request)}
       onRecheck={(orderId) => void store.recheckOrder(orderId)}
+      onCancel={(orderId, request) => void store.cancelOrder(orderId, request)}
       onLogout={() => void logOut()}
     />
   );

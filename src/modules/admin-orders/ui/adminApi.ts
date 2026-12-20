@@ -5,8 +5,10 @@ import { mutationHeaders } from "@/shared/domain/mutation";
 import type { Result } from "@/shared/domain/result";
 import {
   adminBoardResponseSchema,
+  adminCancelOrderRequestSchema,
   orderStatusResponseSchema,
   recheckOrderResponseSchema,
+  type AdminCancelOrderRequest,
   type AdvanceOrderRequest,
   type OrderStatusResponse,
   type RecheckOrderResponse,
@@ -112,5 +114,20 @@ export function recheckOrder(orderId: string): Promise<Result<RecheckOrderRespon
     `/api/admin/orders/${encodeURIComponent(orderId)}/recheck`,
     recheckOrderResponseSchema,
     post({}),
+  );
+}
+
+export function cancelAdminOrder(
+  orderId: string,
+  request: AdminCancelOrderRequest,
+): Promise<Result<unknown>> {
+  const parsed = adminCancelOrderRequestSchema.safeParse(request);
+  if (!parsed.success) {
+    return Promise.resolve({ ok: false, error: { code: "VALIDATION_FAILED" } });
+  }
+  return apiFetch(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/cancel`,
+    z.object({}),
+    post(parsed.data),
   );
 }

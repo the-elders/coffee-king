@@ -20,6 +20,7 @@ function render(state: Partial<BoardState>) {
       onRetry: noop,
       onAdvance: noop,
       onRecheck: noop,
+      onCancel: noop,
       onLogout: noop,
       onEnableSound: noop,
       onRetryWakeLock: noop,
@@ -108,6 +109,24 @@ describe("관리자 화면", () => {
     expect(markup).toContain("4,500원");
     expect(markup).toContain('aria-label="결제 승인 확인 중 ord_conf_1 재확인"');
     expect(markup).not.toContain("새 주문이 없어요");
+  });
+
+  it("진행 중 주문 카드에 거절·취소 버튼과 사유 선택 대화를 표시하고 취소 처리 중에는 거절·취소 버튼이 없다 (P1-01)", () => {
+    const waitingMarkup = render({ orders: [order] });
+    expect(waitingMarkup).toContain('aria-label="거절·취소 003"');
+    for (const text of [
+      "결제 금액 전액 환불로 취소되며 되돌릴 수 없습니다.",
+      "재료 소진",
+      "주문량 초과",
+      "영업 종료",
+      "기타",
+      "거절·취소 확정",
+    ]) {
+      expect(waitingMarkup).toContain(text);
+    }
+
+    const cancellingMarkup = render({ orders: [{ ...order, orderStatus: "CANCELLING" }] });
+    expect(cancellingMarkup).not.toContain('aria-label="거절·취소 003"');
   });
 
   it("처음 로딩, 빈 주문판, 오류, 끊김을 구분한다 (P0-14)", () => {
