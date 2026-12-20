@@ -133,6 +133,7 @@ export function AdminBoardView({
       <header className={styles.header}>
         <h1>주문판</h1>
         <nav className={styles.navigation} aria-label="관리자 메뉴">
+          <Link href="/admin/history">당일 목록</Link>
           <Link href="/admin/sold-out">품절 관리</Link>
           <Link href="/admin/demo-reset">시연 초기화</Link>
         </nav>

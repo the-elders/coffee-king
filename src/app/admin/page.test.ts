@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { AdminBoardScreen, AdminLoginScreen } from "@/modules/admin-orders";
+import { AdminBoardScreen, AdminHistoryScreen, AdminLoginScreen } from "@/modules/admin-orders";
+import AdminHistoryPage from "./history/page";
 import AdminLayout from "./layout";
 import AdminLoginPage from "./login/page";
 import AdminBoardPage from "./page";
@@ -21,5 +22,10 @@ describe("관리자 페이지 조립", () => {
     expect(expired.type).toBe(AdminLoginScreen);
     expect(expired.props.sessionExpired).toBe(true);
     expect(direct.props.sessionExpired).toBe(false);
+  });
+
+  it("당일 목록 페이지는 당일 완료·취소 화면을 그대로 렌더링한다 (P1-03)", () => {
+    const page = AdminHistoryPage();
+    expect(page.type).toBe(AdminHistoryScreen);
   });
 });

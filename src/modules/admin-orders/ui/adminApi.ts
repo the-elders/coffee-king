@@ -9,6 +9,7 @@ import {
   type AdvanceOrderRequest,
   type OrderStatusResponse,
 } from "../domain/board";
+import { adminHistoryResponseSchema } from "../domain/history";
 import { adminMenuListSchema, soldOutResponseSchema } from "../domain/soldOut";
 import { loginRequestSchema, sessionResponseSchema, type LoginRequest } from "../domain/session";
 
@@ -98,4 +99,8 @@ export async function setSoldOut(menuId: string, soldOut: boolean) {
 
 export function resetDemo() {
   return apiFetch("/api/admin/demo-reset", z.strictObject({}), post({}));
+}
+
+export function getAdminHistory() {
+  return apiFetch("/api/admin/orders/history", adminHistoryResponseSchema, privateRequest());
 }

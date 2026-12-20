@@ -1,0 +1,177 @@
+.page {
+  min-height: 100dvh;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header a {
+  color: var(--ck-primary);
+}
+
+.refreshButton {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.refreshButton:disabled {
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 760px;
+  margin-bottom: 16px;
+}
+
+.summary {
+  margin: 0;
+  color: var(--ck-muted);
+  font-size: 14px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+}
+
+.filterButton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ck-border);
+  border-radius: 999px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filterButton[aria-pressed="true"] {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary);
+  color: var(--ck-surface);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge[data-status="COMPLETED"] {
+  background: var(--ck-background);
+  color: var(--ck-primary);
+}
+
+.badge[data-status="CANCELLED"] {
+  background: var(--ck-background);
+  color: var(--ck-error);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ck-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.items li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.items small {
+  color: var(--ck-muted);
+}
+
+.reason {
+  margin: 0;
+  color: var(--ck-error);
+  font-size: 14px;
+}
+
+.header a:focus-visible,
+.refreshButton:focus-visible,
+.filterButton:focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 2px;
+}
