@@ -95,3 +95,7 @@ export async function setSoldOut(menuId: string, soldOut: boolean) {
   }
   return result;
 }
+
+export function resetDemo() {
+  return apiFetch("/api/admin/demo-reset", z.strictObject({}), post({}));
+}

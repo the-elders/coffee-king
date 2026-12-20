@@ -199,3 +199,10 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+}
