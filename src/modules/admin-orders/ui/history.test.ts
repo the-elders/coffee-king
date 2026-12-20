@@ -37,8 +37,8 @@ describe("당일 완료·취소 목록 화면 (P1-03)", () => {
     expect(markup).toContain('href="/admin"');
   });
 
-  it("빈 목록일 때 오늘 완료·취소 없음 문구를 표시한다", () => {
-    const markup = renderToStaticMarkup(
+  it("빈 목록일 때 오늘 완료·취소 없음 문구를 표시하고, 미로딩(null)일 때는 빈 문구를 띄우지 않는다", () => {
+    const emptyMarkup = renderToStaticMarkup(
       createElement(AdminHistoryView, {
         orders: [],
         loading: false,
@@ -48,7 +48,20 @@ describe("당일 완료·취소 목록 화면 (P1-03)", () => {
         onRefresh: vi.fn(),
       }),
     );
-    expect(markup).toContain("오늘 완료·취소 없음");
+    expect(emptyMarkup).toContain("오늘 완료·취소 없음");
+
+    const redirectingMarkup = renderToStaticMarkup(
+      createElement(AdminHistoryView, {
+        orders: null,
+        loading: false,
+        error: null,
+        filter: "ALL",
+        onFilterChange: vi.fn(),
+        onRefresh: vi.fn(),
+      }),
+    );
+    expect(redirectingMarkup).toContain("당일 목록을 불러오는 중");
+    expect(redirectingMarkup).not.toContain("오늘 완료·취소 없음");
   });
 
   it("완료·취소 주문 카드에 주문번호·상태·금액·옵션·취소 사유를 표시하고 조회 전용으로 유지한다", () => {

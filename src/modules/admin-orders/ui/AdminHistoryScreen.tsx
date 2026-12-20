@@ -31,7 +31,11 @@ export interface AdminHistoryViewProps {
 }
 
 function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("ko-KR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Seoul",
+  });
 }
 
 export function AdminHistoryView({
@@ -64,9 +68,7 @@ export function AdminHistoryView({
         </div>
       </header>
 
-      {loading && orders === null ? (
-        <StatePanel variant="loading" title="당일 목록을 불러오는 중" />
-      ) : error ? (
+      {error ? (
         <StatePanel
           variant="error"
           title="당일 목록을 불러오지 못했어요"
@@ -77,6 +79,8 @@ export function AdminHistoryView({
             </button>
           }
         />
+      ) : orders === null ? (
+        <StatePanel variant="loading" title="당일 목록을 불러오는 중" />
       ) : sorted.length === 0 ? (
         <StatePanel
           variant="empty"
@@ -179,7 +183,9 @@ export function AdminHistoryScreen() {
         setError(null);
       } else if (isAdminSessionError(result.error.code)) {
         setOrders(null);
+        setError(null);
         router.replace("/admin/login?reason=session");
+        return;
       } else {
         setOrders(null);
         setError(result.error.code);
