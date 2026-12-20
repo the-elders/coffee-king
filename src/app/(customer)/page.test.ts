@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CustomerMenuPage from "./page";
 import CustomerLayout from "./layout";
 
@@ -10,6 +10,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("P0-01 고객 메뉴 데이터", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
+    vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
+    vi.stubEnv("PAYMENT_PROVIDER", "fake");
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
   });

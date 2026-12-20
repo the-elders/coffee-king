@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { ProductImage } from "@/modules/menu";
 import { BottomActionBar, PageHeader, QuantityControl, StatePanel } from "@/shared/ui";
 import tokens from "@/shared/ui/customerTokens.module.css";
@@ -9,6 +10,7 @@ import { cartKey, MAX_CART_QUANTITY } from "../domain/cart";
 import { useCart } from "./CartProvider";
 import { describeCart, priceLabel } from "./cartView";
 import { CustomerSummary } from "./CustomerSummary";
+import { buildPaymentRedirectUrl } from "./paymentRedirect";
 import styles from "./CartScreen.module.css";
 
 export function CartScreen() {
@@ -16,6 +18,12 @@ export function CartScreen() {
   const router = useRouter();
   const rows = describeCart(cart.items, cart.menus ?? []);
   const result = cart.checkoutResult;
+  const redirected = useRef(false);
+  useEffect(() => {
+    if (!result?.ok || redirected.current) return;
+    redirected.current = true;
+    router.push(buildPaymentRedirectUrl(cart.paymentMode ?? "fake", result.orderId, result.amount));
+  }, [result, router, cart.paymentMode]);
   const soldOutId =
     result && !result.ok && result.reason === "sold-out" ? result.menuId : undefined;
   const total = rows.reduce((sum, row) => sum + row.subtotal, 0);

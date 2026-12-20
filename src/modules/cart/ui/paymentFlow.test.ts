@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   confirmPayment,
+  createOrder,
   getOrderNumber,
   getPaymentOrderStatus,
   isTerminalOrderLookupError,
@@ -10,6 +11,46 @@ import {
 
 describe("payment flow client", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("posts cart items to /api/orders with the mutation guard headers", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { orderId: "order-123", amount: 4500 } }), {
+        status: 201,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const items = [{ menuId: "americano-ice", quantity: 1, optionIds: ["shot-none"] }];
+    const result = await createOrder(items);
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-coffee-king": "1" },
+      body: JSON.stringify({ items }),
+    });
+    expect(result).toEqual({ ok: true, data: { orderId: "order-123", amount: 4500 } });
+  });
+
+  it("surfaces an order-creation error code with the sold-out menuId as message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ error: { code: "MENU_SOLD_OUT", message: "americano-ice" } }),
+            { status: 409 },
+          ),
+        ),
+    );
+
+    const result = await createOrder([{ menuId: "americano-ice", quantity: 1, optionIds: [] }]);
+
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "MENU_SOLD_OUT", message: "americano-ice" },
+    });
+  });
 
   it("reads only a valid provider callback and rejects malformed values", () => {
     expect(parsePaymentCallback("?orderId=order-123&paymentKey=provider-key&amount=2500")).toEqual({
