@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import tokens from "@/shared/ui/customerTokens.module.css";
@@ -188,7 +189,14 @@ export function MenuScreen({
   return (
     <main className={joinClassNames(tokens.tokens, styles.page)} data-source={dataSource}>
       <div className={styles.content}>
-        <PageHeader title="메뉴" />
+        <PageHeader
+          title="메뉴"
+          rightSlot={
+            <Link className={styles.ordersLink} href="/orders">
+              내 주문
+            </Link>
+          }
+        />
         <div className={styles.introduction}>
           <p className={styles.eyebrow}>COFFEE KING</p>
           <h2>원하는 메뉴를 골라 주세요</h2>
