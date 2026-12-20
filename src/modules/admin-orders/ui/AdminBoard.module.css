@@ -1,0 +1,150 @@
+.page {
+  display: grid;
+  min-height: 100dvh;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  background: var(--ck-background);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.logout,
+.action,
+.wait select {
+  min-height: 44px;
+  border: 1px solid var(--ck-border);
+  border-radius: 12px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.logout {
+  padding: 0 16px;
+}
+
+.alert {
+  margin: 0;
+  color: var(--ck-error);
+  font-size: 14px;
+}
+
+.columns {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 760px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.columns h2,
+.cancelling h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.columns h2 span,
+.cancelling h2 span {
+  color: var(--ck-primary);
+}
+
+.cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ck-border);
+  border-radius: 16px;
+  background: var(--ck-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.number {
+  font-size: 28px;
+}
+
+.elapsed,
+.estimate,
+.items small {
+  color: var(--ck-muted);
+  font-size: 14px;
+}
+
+.estimate {
+  margin: 0;
+}
+
+.items {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.items small {
+  display: block;
+}
+
+.wait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.wait select {
+  padding: 0 12px;
+}
+
+.action {
+  border-color: var(--ck-primary);
+  background: var(--ck-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.action:disabled,
+.logout:disabled {
+  border-color: var(--ck-border);
+  background: var(--ck-disabled-background);
+  color: var(--ck-disabled-text);
+  cursor: not-allowed;
+}
+
+.logout:focus-visible,
+.action:focus-visible,
+.wait select:focus-visible {
+  outline: 2px solid var(--ck-primary);
+  outline-offset: 2px;
+}
