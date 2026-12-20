@@ -28,6 +28,7 @@ export function CartMenuScreen() {
       <MenuScreen
         menus={cart.menus ?? []}
         dataSource={cart.dataSource}
+        loyaltyEnabled={cart.loyaltyEnabled}
         status={cart.menus ? "success" : "error"}
         cartReady={cart.ready && !cart.submitting && !cart.submitted}
         onAdd={(menu, selections, quantity) =>

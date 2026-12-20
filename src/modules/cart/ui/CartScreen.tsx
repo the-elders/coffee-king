@@ -26,7 +26,6 @@ export function CartScreen() {
     locked ||
     cart.storageError ||
     !cart.checkout ||
-    cart.customer?.kind === "unknown" ||
     rows.length === 0 ||
     rows.some((row) => row.invalid || row.menu?.soldOut || row.entry.menuId === soldOutId);
   const failure =
@@ -111,7 +110,10 @@ export function CartScreen() {
             + 메뉴 더 담기
           </Link>
           <section className={styles.card} aria-label="주문자 정보">
-            <CustomerSummary customer={cart.customer ?? { kind: "unknown" }} />
+            <CustomerSummary
+              customer={cart.customer ?? { kind: "unknown" }}
+              loyaltyEnabled={cart.loyaltyEnabled ?? false}
+            />
           </section>
           <section className={styles.card} aria-label="주문 금액">
             <div className={styles.total}>

@@ -16,6 +16,7 @@ type Props = {
   menus: readonly MenuItem[] | null;
   dataSource?: "fixture" | "api";
   customer?: CustomerState;
+  loyaltyEnabled?: boolean;
   checkout?: CheckoutPort;
 };
 type ContextValue = Omit<Props, "children"> & { store: ReturnType<typeof createCartStore> };
@@ -26,6 +27,7 @@ export function CartProvider({
   menus,
   dataSource,
   customer = { kind: "unknown" },
+  loyaltyEnabled = false,
   checkout,
 }: Props) {
   const storageKey =
@@ -41,7 +43,7 @@ export function CartProvider({
   }, [store, storageKey]);
 
   return (
-    <CartContext.Provider value={{ store, menus, dataSource, customer, checkout }}>
+    <CartContext.Provider value={{ store, menus, dataSource, customer, loyaltyEnabled, checkout }}>
       {children}
     </CartContext.Provider>
   );
