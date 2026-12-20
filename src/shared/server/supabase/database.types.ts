@@ -21,22 +21,22 @@ export type Database = {
                   ]
                 },"coupons": {
                   Row: {
-                    "coupon_id": string,"issued_at": string,"stamp_id": string,"user_id": string
+                    "coupon_id": string,"issued_at": string,"milestone_seq": number,"source_stamp_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "coupon_id"?: string,"issued_at"?: string,"stamp_id": string,"user_id": string
+                    "coupon_id"?: string,"issued_at"?: string,"milestone_seq": number,"source_stamp_id": string,"user_id": string
                   }
                   Update: {
-                    "coupon_id"?: string,"issued_at"?: string,"stamp_id"?: string,"user_id"?: string
+                    "coupon_id"?: string,"issued_at"?: string,"milestone_seq"?: number,"source_stamp_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "coupons_user_id_stamp_id_fkey"
-      columns: ["user_id","stamp_id"]
+      foreignKeyName: "coupons_source_stamp_fkey"
+      columns: ["user_id","milestone_seq","source_stamp_id"]
 isOneToOne: false
       referencedRelation: "stamps"
-      referencedColumns: ["user_id","stamp_id"]
+      referencedColumns: ["user_id","seq","stamp_id"]
     }
                   ]
                 },"daily_counters": {
@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "created_at": string,"menu_name": string,"menu_ref": string | null,"options": NonNullable<Json>,"order_item_id": string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
+                    "base_unit_price": number,"created_at": string,"menu_name": string,"menu_ref": string | null,"option_unit_price": number,"options": NonNullable<Json>,"order_item_id": string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"menu_name": string,"menu_ref"?: string | null,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
+                    "base_unit_price": number,"created_at"?: string,"menu_name": string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref": string,"quantity": number,"subtotal": number,"unit_price": number
                   }
                   Update: {
-                    "created_at"?: string,"menu_name"?: string,"menu_ref"?: string | null,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref"?: string,"quantity"?: number,"subtotal"?: number,"unit_price"?: number
+                    "base_unit_price"?: number,"created_at"?: string,"menu_name"?: string,"menu_ref"?: string | null,"option_unit_price"?: number,"options"?: NonNullable<Json>,"order_item_id"?: string,"order_ref"?: string,"quantity"?: number,"subtotal"?: number,"unit_price"?: number
                   }
                   Relationships: [
                     {
@@ -209,22 +209,22 @@ isOneToOne: false
                   ]
                 },"stamps": {
                   Row: {
-                    "created_at": string,"order_ref": string,"seq": number,"stamp_id": string,"user_id": string
+                    "created_at": string,"order_item_ref": string,"order_ref": string,"seq": number,"stamp_id": string,"unit_index": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"order_ref": string,"seq": number,"stamp_id"?: string,"user_id": string
+                    "created_at"?: string,"order_item_ref": string,"order_ref": string,"seq": number,"stamp_id"?: string,"unit_index": number,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"order_ref"?: string,"seq"?: number,"stamp_id"?: string,"user_id"?: string
+                    "created_at"?: string,"order_item_ref"?: string,"order_ref"?: string,"seq"?: number,"stamp_id"?: string,"unit_index"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "stamps_order_ref_fkey"
-      columns: ["order_ref"]
-isOneToOne: true
-      referencedRelation: "orders"
-      referencedColumns: ["order_id"]
+      foreignKeyName: "stamps_order_item_fkey"
+      columns: ["order_ref","order_item_ref"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["order_ref","order_item_id"]
     }
                   ]
                 }

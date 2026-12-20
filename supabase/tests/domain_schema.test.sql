@@ -1,7 +1,7 @@
 -- A-01 도메인 스키마의 RLS, 권한, 핵심 무결성 제약 검사.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(38);
 
 select is_empty(
   $$
@@ -52,11 +52,19 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('service_role', 'public.menus', 'SELECT')
-    and has_table_privilege('service_role', 'public.menus', 'INSERT')
-    and has_table_privilege('service_role', 'public.menus', 'UPDATE')
-    and has_table_privilege('service_role', 'public.menus', 'DELETE'),
-  'service_role은 도메인 데이터를 관리할 수 있다'
+  not exists (
+    select 1
+    from pg_class as relation
+    cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) as privilege(name)
+    where relation.relnamespace = 'public'::regnamespace
+      and relation.relname = any(array[
+        'menus', 'menu_options', 'menu_option_links', 'orders', 'order_items',
+        'payment_attempts', 'daily_counters', 'payment_logs', 'guest_order_tokens',
+        'admin_users', 'stamps', 'coupons'
+      ])
+      and not has_table_privilege('service_role', relation.oid, privilege.name)
+  ),
+  'service_role은 모든 도메인 테이블 권한을 가진다'
 );
 
 create function public.domain_schema_acl_test()
@@ -127,44 +135,204 @@ select throws_ok(
   '결제 미확정 주문은 주문 상태와 번호를 가질 수 없다'
 );
 
-insert into public.orders (order_id, total_amount)
-values ('schema-test-order', 1000);
-insert into public.orders (
-  order_id, total_amount, payment_status, order_status, order_date, display_no
-)
-values ('schema-paid-one', 1000, 'PAID', 'WAITING', current_date, 1);
-
+select throws_ok(
+  $$ insert into public.orders (
+       order_id, payment_key, total_amount, payment_status, order_status, order_date, display_no
+     ) values ('schema-paid-null-status', 'schema-paid-null-status-key', 1000, 'PAID', null, current_date, 90) $$,
+  '23514',
+  null,
+  'PAID 주문은 NULL order_status를 허용하지 않는다'
+);
 select throws_ok(
   $$ insert into public.orders (
        order_id, total_amount, payment_status, order_status, order_date, display_no
-     ) values ('schema-paid-two', 1000, 'PAID', 'WAITING', current_date, 1) $$,
+     ) values ('schema-paid-null-key', 1000, 'PAID', 'WAITING', current_date, 91) $$,
+  '23514',
+  null,
+  'PAID 주문은 payment_key가 필요하다'
+);
+select throws_ok(
+  $$ insert into public.orders (
+       order_id, payment_key, total_amount, payment_status, order_status, order_date, display_no
+     ) values ('schema-refunded-null-status', 'schema-refunded-null-status-key', 1000, 'REFUNDED', null, current_date, 92) $$,
+  '23514',
+  null,
+  'REFUNDED 주문은 NULL order_status를 허용하지 않는다'
+);
+select throws_ok(
+  $$ insert into public.orders (
+       order_id, total_amount, payment_status, order_status, order_date, display_no, cancel_idempotency_key
+     ) values ('schema-refunded-null-key', 1000, 'REFUNDED', 'CANCELLED', current_date, 93, gen_random_uuid()) $$,
+  '23514',
+  null,
+  'REFUNDED 주문은 payment_key가 필요하다'
+);
+
+select lives_ok(
+  $$ insert into public.orders (order_id, total_amount) values ('schema-test-order', 1000) $$,
+  'PENDING 주문은 미확정 상태로 저장할 수 있다'
+);
+select lives_ok(
+  $$ insert into public.orders (
+       order_id, payment_key, total_amount, payment_status, order_status, order_date, display_no
+     ) values ('schema-paid-one', 'schema-paid-one-key', 1000, 'PAID', 'WAITING', current_date, 1) $$,
+  'PAID 주문은 유효한 주문 상태와 주문번호로 저장할 수 있다'
+);
+select lives_ok(
+  $$ insert into public.orders (
+       order_id, payment_key, total_amount, payment_status, order_status, order_date, display_no, cancel_idempotency_key
+     ) values ('schema-refunded-one', 'schema-refunded-one-key', 1000, 'REFUNDED', 'CANCELLED', current_date, 2, gen_random_uuid()) $$,
+  'REFUNDED 주문은 CANCELLED 상태와 주문번호로 저장할 수 있다'
+);
+
+select throws_ok(
+  $$ insert into public.orders (
+       order_id, payment_key, total_amount, payment_status, order_status, order_date, display_no
+     ) values ('schema-paid-two', 'schema-paid-two-key', 1000, 'PAID', 'WAITING', current_date, 1) $$,
   '23505',
   null,
   '같은 날짜의 주문번호는 중복될 수 없다'
 );
 select throws_ok(
   $$ insert into public.order_items (
-       order_ref, menu_name, unit_price, quantity, subtotal
-     ) values ('schema-test-order', 'Schema menu', 1000, 21, 21000) $$,
+       order_ref, menu_name, base_unit_price, option_unit_price, unit_price, quantity, subtotal
+     ) values ('schema-test-order', 'Schema menu', 1000, 0, 1000, 21, 21000) $$,
   '23514',
   null,
   '주문 항목 수량은 문서화된 상한 20을 넘을 수 없다'
 );
 select throws_ok(
   $$ insert into public.order_items (
-       order_ref, menu_name, unit_price, quantity, subtotal
-     ) values ('schema-test-order', 'Schema menu', 1000, 2, 1999) $$,
+       order_ref, menu_name, base_unit_price, option_unit_price, unit_price, quantity, subtotal
+     ) values ('schema-test-order', 'Schema menu', 1000, 0, 1000, 2, 1999) $$,
   '23514',
   null,
   '주문 항목 소계는 단가와 수량의 곱이어야 한다'
 );
 select throws_ok(
   $$ insert into public.order_items (
-       order_ref, menu_name, unit_price, quantity, subtotal, options
-     ) values ('schema-test-order', 'Schema menu', 1000, 1, 1000, '{}'::jsonb) $$,
+       order_ref, menu_name, base_unit_price, option_unit_price, unit_price, quantity, subtotal, options
+     ) values ('schema-test-order', 'Schema menu', 1000, 0, 1000, 1, 1000, '{}'::jsonb) $$,
   '23514',
   null,
   '주문 옵션 스냅샷은 JSON 배열이어야 한다'
+);
+select throws_ok(
+  $$ insert into public.order_items (
+       order_ref, menu_name, base_unit_price, option_unit_price, unit_price, quantity, subtotal
+     ) values ('schema-test-order', 'Schema menu', 1000, 500, 1000, 1, 1000) $$,
+  '23514',
+  null,
+  '최종 1잔 단가는 기본 메뉴 가격과 옵션 가격 합계여야 한다'
+);
+select lives_ok(
+  $$ insert into auth.users (id, aud, role, email, encrypted_password)
+     values (
+       '00000000-0000-0000-0000-00000000a001',
+       'authenticated',
+       'authenticated',
+       'domain-schema-test@example.test',
+       ''
+     ) $$,
+  '적립 제약 테스트용 회원을 준비할 수 있다'
+);
+select lives_ok(
+  $$ insert into public.orders (
+       order_id, user_id, payment_key, payment_status, order_status, total_amount, order_date, display_no
+     ) values (
+       'schema-loyalty-order',
+       '00000000-0000-0000-0000-00000000a001',
+       'schema-loyalty-payment-key',
+       'PAID',
+       'WAITING',
+       35000,
+       current_date,
+       3
+     ) $$,
+  '회원의 결제 완료 주문을 준비할 수 있다'
+);
+select lives_ok(
+  $$ insert into public.order_items (
+       order_ref, menu_name, base_unit_price, option_unit_price, unit_price, quantity, subtotal, options
+     ) values (
+       'schema-loyalty-order',
+       'Schema latte',
+       3000,
+       500,
+       3500,
+       10,
+       35000,
+       '[{"option_id":"shot","name":"추가 샷","price":500}]'::jsonb
+     ) $$,
+  '기본 가격과 옵션 가격 스냅샷으로 최종 단가를 저장할 수 있다'
+);
+select lives_ok(
+  $$ insert into public.stamps (user_id, order_ref, order_item_ref, unit_index, seq)
+     select
+       '00000000-0000-0000-0000-00000000a001',
+       'schema-loyalty-order',
+       items.order_item_id,
+       units.unit_index,
+       units.unit_index
+     from public.order_items as items
+     cross join generate_series(1, 10) as units(unit_index)
+     where items.order_ref = 'schema-loyalty-order' $$,
+  '한 주문의 유료 음료 10잔에 각각 스탬프를 적립할 수 있다'
+);
+select throws_ok(
+  $$ insert into public.stamps (user_id, order_ref, order_item_ref, unit_index, seq)
+     values (
+       '00000000-0000-0000-0000-00000000a001',
+       'schema-loyalty-order',
+       (select order_item_id from public.order_items where order_ref = 'schema-loyalty-order'),
+       1,
+       11
+     ) $$,
+  '23505',
+  null,
+  '같은 주문 항목의 같은 음료 단위는 중복 적립할 수 없다'
+);
+select lives_ok(
+  $$ insert into public.coupons (user_id, milestone_seq, source_stamp_id)
+     select user_id, seq, stamp_id
+     from public.stamps
+     where user_id = '00000000-0000-0000-0000-00000000a001'
+       and order_ref = 'schema-loyalty-order'
+       and seq = 10 $$,
+  '10번째 스탬프 기준으로 쿠폰을 발급할 수 있다'
+);
+select throws_ok(
+  $$ insert into public.coupons (user_id, milestone_seq, source_stamp_id)
+     select user_id, seq, stamp_id
+     from public.stamps
+     where user_id = '00000000-0000-0000-0000-00000000a001'
+       and order_ref = 'schema-loyalty-order'
+       and seq = 10 $$,
+  '23505',
+  null,
+  '같은 10개 적립 기준 쿠폰을 중복 발급할 수 없다'
+);
+select throws_ok(
+  $$ insert into public.coupons (user_id, milestone_seq, source_stamp_id)
+     select user_id, 11, stamp_id
+     from public.stamps
+     where user_id = '00000000-0000-0000-0000-00000000a001'
+       and order_ref = 'schema-loyalty-order'
+       and seq = 10 $$,
+  '23514',
+  null,
+  '쿠폰 발급 기준은 10개 단위여야 한다'
+);
+select throws_ok(
+  $$ insert into public.coupons (user_id, milestone_seq, source_stamp_id)
+     select user_id, 20, stamp_id
+     from public.stamps
+     where user_id = '00000000-0000-0000-0000-00000000a001'
+       and order_ref = 'schema-loyalty-order'
+       and seq = 10 $$,
+  '23503',
+  null,
+  '쿠폰 기준 순번과 출처 스탬프 순번이 일치해야 한다'
 );
 select throws_ok(
   $$ insert into public.payment_attempts (order_ref, payment_key, idempotency_key, amount)

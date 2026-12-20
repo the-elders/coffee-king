@@ -52,13 +52,17 @@ create table public.orders (
     )
     or (
       payment_status = 'PAID'
+      and order_status is not null
       and order_status in ('WAITING', 'PREPARING', 'READY', 'COMPLETED', 'CANCELLING')
+      and payment_key is not null
       and order_date is not null
       and display_no is not null
     )
     or (
       payment_status = 'REFUNDED'
+      and order_status is not null
       and order_status = 'CANCELLED'
+      and payment_key is not null
       and order_date is not null
       and display_no is not null
     )
@@ -74,12 +78,26 @@ create table public.order_items (
   menu_ref text references public.menus(menu_id) on delete set null,
   menu_name text not null,
   unit_price integer not null check (unit_price > 0),
+  base_unit_price integer not null check (base_unit_price > 0),
+  option_unit_price integer not null default 0 check (option_unit_price >= 0),
   quantity integer not null check (quantity between 1 and 20),
   subtotal integer not null check (subtotal > 0),
   options jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
   created_at timestamptz not null default now(),
+  constraint order_items_price_snapshot_check
+    check (unit_price = base_unit_price + option_unit_price),
+  constraint order_items_order_ref_item_id_unique unique (order_ref, order_item_id),
   constraint order_items_line_total_matches_check check (subtotal = unit_price * quantity)
 );
+
+comment on column public.order_items.base_unit_price is
+  '주문 시점 기본 메뉴의 1잔 가격 스냅샷(정수 KRW)';
+comment on column public.order_items.option_unit_price is
+  '주문 시점 선택 옵션 가격 합계의 1잔 스냅샷(정수 KRW)';
+comment on column public.order_items.unit_price is
+  '옵션 가격을 포함한 최종 1잔 단가(정수 KRW)';
+comment on column public.order_items.options is
+  '주문 시점 선택 옵션의 이름과 가격 스냅샷을 담는 JSON 배열';
 
 create table public.payment_attempts (
   payment_attempt_id uuid primary key default gen_random_uuid(),
@@ -127,19 +145,30 @@ create table public.admin_users (
 create table public.stamps (
   stamp_id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  order_ref text not null unique references public.orders(order_id) on delete cascade,
+  order_ref text not null,
+  order_item_ref uuid not null,
+  unit_index integer not null check (unit_index between 1 and 20),
   seq integer not null check (seq > 0),
   created_at timestamptz not null default now(),
+  constraint stamps_order_item_fkey
+    foreign key (order_ref, order_item_ref)
+    references public.order_items(order_ref, order_item_id) on delete cascade,
+  constraint stamps_earning_unit_unique unique (order_ref, order_item_ref, unit_index),
   unique (user_id, seq),
-  unique (user_id, stamp_id)
+  unique (user_id, stamp_id),
+  unique (user_id, seq, stamp_id)
 );
 
 create table public.coupons (
   coupon_id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  stamp_id uuid not null unique,
+  milestone_seq integer not null check (milestone_seq >= 10 and milestone_seq % 10 = 0),
+  source_stamp_id uuid not null,
   issued_at timestamptz not null default now(),
-  foreign key (user_id, stamp_id) references public.stamps(user_id, stamp_id) on delete cascade
+  constraint coupons_user_milestone_unique unique (user_id, milestone_seq),
+  constraint coupons_source_stamp_fkey
+    foreign key (user_id, milestone_seq, source_stamp_id)
+    references public.stamps(user_id, seq, stamp_id) on delete cascade
 );
 
 create index orders_created_at_status_idx on public.orders (created_at, order_status);
@@ -161,8 +190,34 @@ alter table public.admin_users enable row level security;
 alter table public.stamps enable row level security;
 alter table public.coupons enable row level security;
 
-revoke all on all tables in schema public from public, anon, authenticated;
-grant all on all tables in schema public to service_role;
+revoke all on table
+  public.menus,
+  public.menu_options,
+  public.menu_option_links,
+  public.orders,
+  public.order_items,
+  public.payment_attempts,
+  public.daily_counters,
+  public.payment_logs,
+  public.guest_order_tokens,
+  public.admin_users,
+  public.stamps,
+  public.coupons
+from public, anon, authenticated;
+grant all on table
+  public.menus,
+  public.menu_options,
+  public.menu_option_links,
+  public.orders,
+  public.order_items,
+  public.payment_attempts,
+  public.daily_counters,
+  public.payment_logs,
+  public.guest_order_tokens,
+  public.admin_users,
+  public.stamps,
+  public.coupons
+to service_role;
 
 alter default privileges for role postgres in schema public
   revoke all on tables from public, anon, authenticated;
