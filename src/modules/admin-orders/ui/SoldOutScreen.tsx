@@ -15,6 +15,7 @@ export function SoldOutScreen() {
   const [menus, setMenus] = useState<AdminMenu[] | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [loading, setLoading] = useState(true);
+  const [uncertainMenu, setUncertainMenu] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const busy = useRef(false);
   const active = useRef(true);
@@ -67,8 +68,10 @@ export function SoldOutScreen() {
     } else if (isAdminSessionError(result.error.code)) {
       setMenus(null);
       router.replace("/admin/login?reason=session");
+    } else if (result.error.code === "INTERNAL_ERROR") {
+      setMenus(null);
+      setUncertainMenu(menu.name);
     } else {
-      // 실패한 요청이 서버에서 처리됐을 수 있으므로 다시 조회하기 전에는 전환하지 않는다.
       setMenus(null);
       setError(result.error.code);
     }
@@ -84,6 +87,8 @@ export function SoldOutScreen() {
       </header>
       {loading ? (
         <StatePanel variant="loading" title="메뉴 불러오는 중" />
+      ) : uncertainMenu ? (
+        <SoldOutUncertain menuName={uncertainMenu} />
       ) : error ? (
         <StatePanel
           variant="error"
@@ -126,5 +131,16 @@ export function SoldOutScreen() {
         </ul>
       )}
     </main>
+  );
+}
+
+export function SoldOutUncertain({ menuName }: { menuName: string }) {
+  return (
+    <StatePanel
+      variant="error"
+      title="품절 변경 결과를 확인할 수 없어요"
+      description={`${menuName}의 변경 요청이 아직 처리 중일 수 있어요. 관리자에게 상태 확인을 요청해 주세요.`}
+      action={<Link href="/admin">주문판으로</Link>}
+    />
   );
 }

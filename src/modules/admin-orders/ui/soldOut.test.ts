@@ -1,5 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAdminMenus, setSoldOut } from "./adminApi";
+import { SoldOutUncertain } from "./SoldOutScreen";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,4 +47,12 @@ describe("품절 관리 API (P0-16)", () => {
       expect(await setSoldOut("1", true)).toEqual({ ok: false, error: { code: "INTERNAL_ERROR" } });
     },
   );
+});
+
+describe("품절 변경 결과 미확정 (P0-16)", () => {
+  it("미확정 안내에 조회 후 재활성화 버튼을 제공하지 않는다", () => {
+    const markup = renderToStaticMarkup(createElement(SoldOutUncertain, { menuName: "커피" }));
+    expect(markup).toContain("커피의 변경 요청이 아직 처리 중일 수 있어요");
+    expect(markup).not.toContain("다시 시도");
+  });
 });
