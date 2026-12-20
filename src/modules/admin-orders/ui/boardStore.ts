@@ -5,13 +5,16 @@ import type {
   AdminBoardResponse,
   AdvanceOrderRequest,
   BoardOrder,
+  ConfirmingOrder,
   OrderStatusResponse,
+  RecheckOrderResponse,
 } from "../domain/board";
 import { isAdminSessionError } from "./adminApi";
 
 export interface BoardState {
   /** null이면 아직 한 번도 받지 못했다. */
   orders: BoardOrder[] | null;
+  confirmingOrders: ConfirmingOrder[];
   lastUpdatedAt: number | null;
   loadError: ErrorCode | null;
   actionError: ErrorCode | null;
@@ -23,6 +26,7 @@ export interface BoardState {
 export interface BoardDependencies {
   fetchBoard: () => Promise<Result<AdminBoardResponse>>;
   advance: (orderId: string, request: AdvanceOrderRequest) => Promise<Result<OrderStatusResponse>>;
+  recheck?: (orderId: string) => Promise<Result<RecheckOrderResponse>>;
   onSessionLost: () => void;
   now?: () => number;
   onOrders?: (orders: readonly BoardOrder[]) => void;
@@ -30,6 +34,7 @@ export interface BoardDependencies {
 
 export const INITIAL_BOARD_STATE: BoardState = {
   orders: null,
+  confirmingOrders: [],
   lastUpdatedAt: null,
   loadError: null,
   actionError: null,
@@ -40,6 +45,7 @@ export const INITIAL_BOARD_STATE: BoardState = {
 export function createBoardStore({
   fetchBoard,
   advance,
+  recheck,
   onSessionLost,
   now = Date.now,
   onOrders,
@@ -74,7 +80,12 @@ export function createBoardStore({
     if (startedAt !== epoch) return;
     if (result.ok) {
       onOrders?.(result.data.orders);
-      update({ orders: result.data.orders, lastUpdatedAt: now(), loadError: null });
+      update({
+        orders: result.data.orders,
+        confirmingOrders: result.data.confirmingOrders ?? [],
+        lastUpdatedAt: now(),
+        loadError: null,
+      });
     } else if (isAdminSessionError(result.error.code)) {
       loseSession();
     } else {
@@ -153,6 +164,23 @@ export function createBoardStore({
     }
   }
 
+  async function recheckOrder(orderId: string) {
+    if (!recheck || sessionLost || state.pending.has(orderId)) return;
+    update({ pending: new Set(state.pending).add(orderId), actionError: null });
+    const result = await recheck(orderId);
+
+    if (!result.ok && isAdminSessionError(result.error.code)) {
+      loseSession();
+      return;
+    }
+    epoch += 1;
+    if (!result.ok) {
+      update({ actionError: result.error.code });
+    }
+    await refreshAfterChange();
+    release(orderId);
+  }
+
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -164,5 +192,6 @@ export function createBoardStore({
     refresh,
     retry,
     advanceOrder,
+    recheckOrder,
   };
 }

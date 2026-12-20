@@ -7,22 +7,45 @@ export type AdvanceTarget = "PREPARING" | "READY" | "COMPLETED";
 
 export const WAIT_MINUTE_CHOICES = [5, 10, 15, 20, 30] as const;
 
+const boardItemSchema = z.object({
+  menuName: z.string().min(1),
+  quantity: z.number().int().positive(),
+  options: z.array(z.string()),
+});
+
 const boardOrderSchema = z.object({
   orderId: z.string().min(1).max(64),
   displayNo: z.number().int().positive(),
   orderStatus: z.enum(BOARD_STATUSES),
   createdAt: z.string().datetime({ offset: true }),
   estimatedReadyAt: z.string().datetime({ offset: true }).nullable(),
-  items: z.array(
-    z.object({
-      menuName: z.string().min(1),
-      quantity: z.number().int().positive(),
-      options: z.array(z.string()),
-    }),
-  ),
+  items: z.array(boardItemSchema),
 });
 
-export const adminBoardResponseSchema = z.object({ orders: z.array(boardOrderSchema) });
+/** 결제 승인 확인 중(CONFIRMING) 주문은 확정 전이라 주문번호와 주문 상태가 아직 없다(P0-07). */
+export const confirmingOrderSchema = z.object({
+  orderId: z.string().min(1).max(64),
+  totalAmount: z.number().int().positive(),
+  createdAt: z.string().datetime({ offset: true }),
+  items: z.array(boardItemSchema),
+});
+
+export const adminBoardResponseSchema = z.object({
+  orders: z.array(boardOrderSchema),
+  confirmingOrders: z.array(confirmingOrderSchema).optional(),
+});
+
+export const recheckOrderResponseSchema = z.object({
+  paymentStatus: z.enum(["PENDING", "CONFIRMING", "PAID", "FAILED", "REFUNDED"]),
+  orderNumber: z
+    .union([z.string().trim().min(1), z.number().int().positive()])
+    .nullable()
+    .optional(),
+  orderStatus: z
+    .enum([...BOARD_STATUSES, "COMPLETED", "CANCELLED"])
+    .nullable()
+    .optional(),
+});
 
 /**
  * 상태 변경 응답. 04에는 `OrderStatusResponse`의 필드 목록이 없어서
@@ -70,9 +93,11 @@ export const advanceOrderRequestSchema = z.discriminatedUnion("status", [
 ]);
 
 export type BoardOrder = z.infer<typeof boardOrderSchema>;
+export type ConfirmingOrder = z.infer<typeof confirmingOrderSchema>;
 export type AdminBoardResponse = z.infer<typeof adminBoardResponseSchema>;
 export type AdvanceOrderRequest = z.infer<typeof advanceOrderRequestSchema>;
 export type OrderStatusResponse = z.infer<typeof orderStatusResponseSchema>;
+export type RecheckOrderResponse = z.infer<typeof recheckOrderResponseSchema>;
 
 export const BOARD_COLUMNS: readonly {
   status: Exclude<BoardStatus, "CANCELLING">;
@@ -89,6 +114,14 @@ export function ordersIn(orders: readonly BoardOrder[], status: BoardStatus): Bo
   return orders
     .filter((order) => order.orderStatus === status)
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.displayNo - b.displayNo);
+}
+
+/** 오래 확인 중인 주문이 위에 온다. */
+export function sortConfirmingOrders(orders: readonly ConfirmingOrder[]): ConfirmingOrder[] {
+  return [...orders].sort(
+    (a, b) =>
+      Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.orderId.localeCompare(b.orderId),
+  );
 }
 
 /** 001부터 세 자리(P0-08). */

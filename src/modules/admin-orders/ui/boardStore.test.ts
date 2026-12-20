@@ -203,4 +203,70 @@ describe("주문판 흐름 (P0-14)", () => {
     expect(store.getState()).toMatchObject({ loadError: null, retrying: false });
     expect(store.getState().orders).toHaveLength(1);
   });
+
+  it("재확인 중복 탭을 막고 완료 후 주문판을 다시 조회한다 (P0-07)", async () => {
+    const response = deferred<Result<{ paymentStatus: "PAID"; orderNumber: string }>>();
+    const recheck = vi.fn().mockReturnValue(response.promise);
+    const fetchBoard = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          orders: [],
+          confirmingOrders: [
+            {
+              orderId: "ord_conf_1",
+              totalAmount: 4500,
+              createdAt: "2026-12-20T00:00:00Z",
+              items: [],
+            },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { orders: [order("WAITING")], confirmingOrders: [] },
+      });
+
+    const store = createBoardStore({
+      fetchBoard,
+      advance: vi.fn(),
+      recheck,
+      onSessionLost: vi.fn(),
+    });
+
+    await store.refresh();
+    expect(store.getState().confirmingOrders).toHaveLength(1);
+
+    const first = store.recheckOrder("ord_conf_1");
+    const second = store.recheckOrder("ord_conf_1");
+    expect(store.getState().pending.has("ord_conf_1")).toBe(true);
+    response.resolve({ ok: true, data: { paymentStatus: "PAID", orderNumber: "001" } });
+    await Promise.all([first, second]);
+
+    expect(recheck).toHaveBeenCalledTimes(1);
+    expect(store.getState().pending.size).toBe(0);
+    expect(store.getState().confirmingOrders).toEqual([]);
+    expect(store.getState().orders).toEqual([order("WAITING")]);
+  });
+
+  it("재확인 실패 시 actionError를 기록하고 세션 만료 시 로그인으로 보낸다 (P0-07)", async () => {
+    const onSessionLost = vi.fn();
+    const store = createBoardStore({
+      fetchBoard: vi.fn().mockResolvedValue(board("CANCELLING")),
+      advance: vi.fn(),
+      recheck: vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, error: { code: "NOT_IMPLEMENTED" } })
+        .mockResolvedValueOnce({ ok: false, error: { code: "UNAUTHENTICATED" } }),
+      onSessionLost,
+    });
+
+    await store.recheckOrder("order-1");
+    expect(store.getState().actionError).toBe("NOT_IMPLEMENTED");
+    expect(onSessionLost).not.toHaveBeenCalled();
+
+    await store.recheckOrder("order-1");
+    expect(onSessionLost).toHaveBeenCalledTimes(1);
+  });
 });

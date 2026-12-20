@@ -6,8 +6,10 @@ import type { Result } from "@/shared/domain/result";
 import {
   adminBoardResponseSchema,
   orderStatusResponseSchema,
+  recheckOrderResponseSchema,
   type AdvanceOrderRequest,
   type OrderStatusResponse,
+  type RecheckOrderResponse,
 } from "../domain/board";
 import { adminHistoryResponseSchema } from "../domain/history";
 import { adminMenuListSchema, soldOutResponseSchema } from "../domain/soldOut";
@@ -103,4 +105,12 @@ export function resetDemo() {
 
 export function getAdminHistory() {
   return apiFetch("/api/admin/orders/history", adminHistoryResponseSchema, privateRequest());
+}
+
+export function recheckOrder(orderId: string): Promise<Result<RecheckOrderResponse>> {
+  return apiFetch(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/recheck`,
+    recheckOrderResponseSchema,
+    post({}),
+  );
 }

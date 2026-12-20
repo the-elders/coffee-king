@@ -19,6 +19,7 @@ function render(state: Partial<BoardState>) {
       loggingOut: false,
       onRetry: noop,
       onAdvance: noop,
+      onRecheck: noop,
       onLogout: noop,
       onEnableSound: noop,
       onRetryWakeLock: noop,
@@ -82,10 +83,31 @@ describe("관리자 화면", () => {
     expect(markup).toContain("1건");
   });
 
-  it("취소 처리 중 주문에는 다음 동작 버튼이 없다 (P0-14)", () => {
+  it("취소 처리 중 주문에는 다음 동작 버튼이 없고 재확인 버튼만 있다 (P0-14, P0-07)", () => {
     const markup = render({ orders: [{ ...order, orderStatus: "CANCELLING" }] });
     expect(markup).toContain('data-status="CANCELLING"');
     expect(markup).not.toContain('aria-label="003');
+    expect(markup).toContain('aria-label="취소 처리 중 003 재확인"');
+  });
+
+  it("승인 확인 중 주문은 주문번호 없이 카드와 재확인 버튼을 표시한다 (P0-07)", () => {
+    const markup = render({
+      orders: [],
+      confirmingOrders: [
+        {
+          orderId: "ord_conf_1",
+          totalAmount: 4500,
+          createdAt: "2026-12-20T00:02:00Z",
+          items: [{ menuName: "아메리카노 (HOT)", quantity: 1, options: ["샷 추가"] }],
+        },
+      ],
+    });
+    expect(markup).toContain('data-status="CONFIRMING"');
+    expect(markup).toContain("승인 확인 중");
+    expect(markup).toContain("번호 미발급");
+    expect(markup).toContain("4,500원");
+    expect(markup).toContain('aria-label="결제 승인 확인 중 ord_conf_1 재확인"');
+    expect(markup).not.toContain("새 주문이 없어요");
   });
 
   it("처음 로딩, 빈 주문판, 오류, 끊김을 구분한다 (P0-14)", () => {
