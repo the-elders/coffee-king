@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getErrorMessage } from "@/shared/domain/errors";
 import { PageHeader, StatePanel, SyncBanner } from "@/shared/ui";
 import tokens from "@/shared/ui/customerTokens.module.css";
 import {
@@ -204,7 +205,7 @@ export function PaymentSuccessScreen() {
         <StatePanel variant="loading" title="결제 결과를 확인하고 있어요" />
       ) : state.kind === "checking" ? (
         <>
-          <SyncBanner message="결제 결과를 확인하고 있어요. 다시 결제하지 말고 잠시 기다려 주세요." />
+          <SyncBanner message={getErrorMessage("PAYMENT_UNKNOWN")} />
           <p className={styles.note}>확인 화면을 닫아도 결제 결과는 다시 확인할 수 있어요.</p>
         </>
       ) : state.kind === "confirmed" ? (
@@ -213,7 +214,7 @@ export function PaymentSuccessScreen() {
         <StatePanel
           variant="error"
           title="결제가 승인되지 않았어요"
-          description="결제 수단을 확인한 뒤 장바구니에서 다시 시작해 주세요."
+          description={`${getErrorMessage("PAYMENT_REJECTED")} 장바구니에서 다시 진행해 주세요.`}
           action={
             <Link className={styles.linkButton} href="/cart">
               장바구니로
@@ -224,7 +225,7 @@ export function PaymentSuccessScreen() {
         <StatePanel
           variant="error"
           title="결제 금액을 확인할 수 없어요"
-          description="주문 금액과 결제 금액이 달라 결제를 확정하지 않았어요. 장바구니를 확인해 주세요."
+          description={getErrorMessage("AMOUNT_MISMATCH")}
           action={
             <Link className={styles.linkButton} href="/cart">
               장바구니로

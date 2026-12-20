@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ERROR_MESSAGES, ERROR_STATUS } from "./errors";
+import { ERROR_MESSAGES, ERROR_STATUS, getErrorMessage } from "./errors";
 
 describe("ERROR_STATUS", () => {
   it("문서(docs/04-api-contract.md)의 오류 코드마다 HTTP 상태를 정의한다", () => {
@@ -31,6 +31,7 @@ describe("ERROR_MESSAGES (G1 공통 기본 문구)", () => {
       const message = ERROR_MESSAGES[code as keyof typeof ERROR_MESSAGES];
       expect(message, `${code}의 기본 문구가 없습니다`).toBeTypeOf("string");
       expect(message.trim().length, `${code}의 기본 문구가 비어 있습니다`).toBeGreaterThan(0);
+      expect(getErrorMessage(code)).toBe(message);
     }
   });
 
@@ -48,5 +49,11 @@ describe("ERROR_MESSAGES (G1 공통 기본 문구)", () => {
 
   it("조회 기간 만료 문구는 매장 문의를 안내한다", () => {
     expect(ERROR_MESSAGES.TOKEN_EXPIRED).toContain("매장");
+  });
+
+  it("알 수 없거나 잘못된 코드는 내부 오류 안내로 제한한다", () => {
+    for (const code of ["SERVER_STACK_TRACE", "toString", "constructor", null, undefined, 503]) {
+      expect(getErrorMessage(code)).toBe(ERROR_MESSAGES.INTERNAL_ERROR);
+    }
   });
 });

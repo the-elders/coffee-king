@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ERROR_MESSAGES } from "@/shared/domain/errors";
+import { getErrorMessage } from "@/shared/domain/errors";
 import type { ErrorCode } from "@/shared/domain/errors";
 import type { CustomerState } from "./CartProvider";
 import { getCustomerMembership } from "./customerMembership";
@@ -65,7 +65,7 @@ export function CustomerSummary({
           </p>
           {error ? (
             <p className={styles.customerError} role="alert">
-              {ERROR_MESSAGES[error]}
+              {getErrorMessage(error)}
             </p>
           ) : null}
         </div>
