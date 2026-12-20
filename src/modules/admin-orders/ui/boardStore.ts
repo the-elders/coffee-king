@@ -25,6 +25,7 @@ export interface BoardDependencies {
   advance: (orderId: string, request: AdvanceOrderRequest) => Promise<Result<OrderStatusResponse>>;
   onSessionLost: () => void;
   now?: () => number;
+  onOrders?: (orders: readonly BoardOrder[]) => void;
 }
 
 export const INITIAL_BOARD_STATE: BoardState = {
@@ -41,6 +42,7 @@ export function createBoardStore({
   advance,
   onSessionLost,
   now = Date.now,
+  onOrders,
 }: BoardDependencies) {
   let state = INITIAL_BOARD_STATE;
   /** 진행 중인 조회. 조회는 한 번에 하나만 보낸다. */
@@ -71,6 +73,7 @@ export function createBoardStore({
     }
     if (startedAt !== epoch) return;
     if (result.ok) {
+      onOrders?.(result.data.orders);
       update({ orders: result.data.orders, lastUpdatedAt: now(), loadError: null });
     } else if (isAdminSessionError(result.error.code)) {
       loseSession();

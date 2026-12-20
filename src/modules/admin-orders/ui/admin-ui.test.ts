@@ -20,6 +20,11 @@ function render(state: Partial<BoardState>) {
       onRetry: noop,
       onAdvance: noop,
       onLogout: noop,
+      onEnableSound: noop,
+      soundEnabled: false,
+      soundError: false,
+      enablingSound: false,
+      wakeStatus: "active",
     }),
   );
 }
@@ -47,6 +52,31 @@ describe("관리자 화면", () => {
       expect(markup).toContain(text);
     }
     expect(markup).toContain('aria-label="003 접수"');
+    expect(markup).toContain("1건");
+    expect(markup).toContain("알림 켜기");
+  });
+
+  it("알림과 화면 꺼짐 방지 실패를 표시한다 (P0-15)", () => {
+    const markup = renderToStaticMarkup(
+      createElement(AdminBoardView, {
+        state: { ...INITIAL_BOARD_STATE, orders: [order] },
+        now: Date.parse("2026-12-20T00:05:00Z"),
+        logoutError: null,
+        loggingOut: false,
+        soundEnabled: false,
+        soundError: true,
+        enablingSound: false,
+        wakeStatus: "unavailable",
+        onRetry: noop,
+        onAdvance: noop,
+        onLogout: noop,
+        onEnableSound: noop,
+      }),
+    );
+    expect(markup).toContain("소리를 재생하지 못했어요");
+    expect(markup).toContain("화면 꺼짐 방지를 사용할 수 없어요");
+    expect(markup).toContain("접수 대기");
+    expect(markup).toContain("1건");
   });
 
   it("취소 처리 중 주문에는 다음 동작 버튼이 없다 (P0-14)", () => {

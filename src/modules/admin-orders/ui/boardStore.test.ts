@@ -62,6 +62,31 @@ describe("주문판 흐름 (P0-14)", () => {
     expect(store.getState().pending.size).toBe(0);
   });
 
+  it("유효한 조회만 알림으로 전달하고 오래된 응답은 무시한다", async () => {
+    const stale = deferred<Result<AdminBoardResponse>>();
+    const onOrders = vi.fn();
+    const store = createBoardStore({
+      fetchBoard: vi
+        .fn()
+        .mockResolvedValueOnce(board("WAITING"))
+        .mockReturnValueOnce(stale.promise)
+        .mockResolvedValueOnce(board("PREPARING")),
+      advance: vi.fn().mockResolvedValue(changed("PREPARING")),
+      onSessionLost: vi.fn(),
+      onOrders,
+    });
+    await store.refresh();
+    const polling = store.refresh();
+    const advancing = store.advanceOrder("order-1", { status: "PREPARING", estimatedMinutes: 5 });
+    await Promise.resolve();
+    stale.resolve(board("WAITING"));
+    await Promise.all([polling, advancing]);
+    expect(onOrders.mock.calls.map(([orders]) => orders[0].orderStatus)).toEqual([
+      "WAITING",
+      "PREPARING",
+    ]);
+  });
+
   it("변경 전에 보낸 늦은 조회 응답은 카드를 되돌리지 않는다", async () => {
     const stale = deferred<Result<AdminBoardResponse>>();
     const fetchBoard = vi
